@@ -8,22 +8,33 @@ The site is a static front-end (HTML, CSS/SCSS, JavaScript, images, content and 
 It is deployed with **Cloudflare Pages**; the **GitHub** repository is the source of truth and
 the automatic deployment source (pushing to `main` triggers a Cloudflare Pages build).
 
-`index.html` is a single-page shell. The four top-level pages are loaded into `#main-content`
-by `js/main.js` and addressed with `?page=...`:
+yang181969.com is the **main site of a website series**: a full-screen portal that links to
+independent sub-sites. Sub-sites are configured in one place, `window.y181Sites` in the head
+script of `index.html` (`live: false` = shown dimmed as "coming soon", legacy redirects go home):
 
-- **Home** (`index.html`): light welcome area + five cards
-  (Notes, Life snippets, Recent updates, Today's corner / Tokyo weather, Site overview)
-- **Notes** (`?page=notes`): math, physics and knowledge notes; article detail `&note=...`
-- **Life** (`?page=life`): personal life hub with sections
-  overview, works, collections, journey (footprints) and journal
-- **About** (`?page=about`): site introduction with sections
-  overview, stats and update log
+- **Ledger** `ledger.yang181969.com` (finance, live) · **Blog** `blog.yang181969.com` (notes, live)
+- **Health** `health.yang181969.com` · **Life** `life.yang181969.com` · **Shelf** `shelf.yang181969.com` (planned)
 
-Anime, Gallery, Stats and Update are no longer standalone pages. Their old URLs
-(`?page=anime`, `?page=gallery`, `?page=stats`, `?page=update`, `html/stats.html`, `html/update.html`)
-are kept only as redirects to the Life / About sections. Do not add new links to them.
+`index.html` is a single-page shell with three pages, addressed with `?page=...`:
 
-The design direction is a card-based personal website with a unified visual style, responsive layout, theme-color support, dark mode, and optimized page performance.
+- **Home** (`index.html`): full-screen portal `[data-portal]` (outside `#main-content`, `js/portal.js`):
+  name, local clock and date, five sub-site buttons, © link to About, Email / GitHub (bottom left),
+  Music / Activity (bottom right). Its background `[data-portal-scene]` is a static placeholder that
+  the planned "Endless Valley" scene engine will replace; keep the centre ~40% of the width calm for the UI.
+- **About** (`?page=about`): introduction of the whole website series, technical notes, declaration.
+- **Activity** (`?page=activity`): site stats on top, update timeline below; update detail `&update=...`.
+
+About and Activity are loaded into `#main-content` by `js/main.js` and share one controller, `js/about.js`.
+Their top bar (`templates/site-shell.html`, `.site-bar`) has "← Ethan Xu" plus Music and appearance settings.
+There is no sidebar or bottom navigation any more.
+
+Old URLs are only redirects (head script of `index.html`): `?page=stats|update`, `?page=about&tab=stats|update`
+→ Activity; `?page=notes` → Blog; `?page=life|anime|gallery` → Life / Shelf once live, home until then.
+Do not add new links to them. The Notes / Life page code (`html/notes.html`, `html/life.html`, `js/notes.js`,
+`js/life.js`, …) and their data are no longer loaded but are kept until the sub-sites take them over.
+
+The design direction is a calm, immersive portal for the main site and a card-based paper style for
+About / Activity, with theme-color support, dark mode, and optimized page performance.
 
 ---
 
@@ -73,10 +84,9 @@ All in-site navigation goes through the router in `js/main.js` (`window._loadPag
 which also guards against stale asynchronous page loads. Do not build a second router.
 
 ```text
-Home    index.html
-Notes   index.html?page=notes[&note=<encodeURIComponent(file path from data/notes-index.json)>]
-Life    index.html?page=life&tab=overview|works|collections|journey|journal[&type=...][&status=...][&entry=<journal id>]
-About   index.html?page=about&tab=overview|stats|update[&update=<file name of content/updates/*.md without .md>]
+Home      index.html
+About     index.html?page=about
+Activity  index.html?page=activity[&update=<file name of content/updates/*.md without .md>]
 ```
 
 Page scripts must check that their DOM is still mounted before applying asynchronous results.

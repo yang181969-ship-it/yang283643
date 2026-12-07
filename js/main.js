@@ -68,7 +68,6 @@
 
 document.addEventListener("DOMContentLoaded", () => {
   const main = document.getElementById("main-content");
-  const navLinks = document.querySelectorAll(".site-nav a");
 
   // 独立页面（notes-detail.html、stats.html）跳过 SPA 路由逻辑
   if (document.body.dataset.standalone === "true") return;
@@ -76,18 +75,18 @@ document.addEventListener("DOMContentLoaded", () => {
   if (!main) return;
 
   /* -----------------------------------------------------------
-   * 主页骨架缓存（关键修复）
+   * 主站只有三页：
+   *   home      全屏门户（标记在 #main-content 之外的 [data-portal]，不随切页重建）
+   *   about     系列介绍           index.html?page=about
+   *   activity  网页动态（统计 + 更新） index.html?page=activity[&update=<标识>]
+   * 旧地址（notes / life / anime / gallery / stats / update / about&tab=…）
+   * 已由 index.html 头部脚本在其他脚本运行前规范化或跳转到子站。
    *
-   * 原先的写法 `const homeContent = main.innerHTML` 有竞态风险：
-   * 如果用户直接访问 ?page=xxx 链接，其他脚本（尤其 update.js）
-   * 的 DOMContentLoaded handler 可能先跑，把 #main-content 替换成
-   * 目标页骨架，这里就抓到了错误内容。
-   *
-   * 解决方案：首次进入时如果 URL 是主页，就抓当前 DOM（此时一定是原始主页）；
-   * 否则通过 fetch 重新请求 index.html 拿到真正的主页骨架，缓存下来。
+   * about 与 activity 共用 js/about.js 这一个页面控制器（AboutPage），
+   * 状态 { tab: "overview" | "activity", update }：overview 对应 about，activity 对应 activity。
    * ----------------------------------------------------------- */
-  let homeContent = null;          // 主页骨架（字符串）
-  let homeContentPromise = null;   // 正在 fetch 的 Promise，避免重复请求
+  let homeContent = null;          // 主页 #main-content 骨架（门户本身不在里面）
+  let homeContentPromise = null;
 
   function stripInjectedDevServerScripts(html) {
     return html.replace(/<!-- Code injected by live-server -->\s*<script\b[\s\S]*?<\/script>/gi, "");
@@ -100,8 +99,7 @@ document.addEventListener("DOMContentLoaded", () => {
     homeContentPromise = fetch("index.html")
       .then(res => res.text())
       .then(html => {
-        const cleanHtml = stripInjectedDevServerScripts(html);
-        const doc = new DOMParser().parseFromString(cleanHtml, "text/html");
+        const doc = new DOMParser().parseFromString(stripInjectedDevServerScripts(html), "text/html");
         const originalMain = doc.querySelector("#main-content");
         homeContent = originalMain ? originalMain.innerHTML : "";
         return homeContent;
@@ -115,7 +113,7 @@ document.addEventListener("DOMContentLoaded", () => {
     return homeContentPromise;
   }
 
-  // 片段缓存：按文件缓存 #main-content 的内容（About 的统计 / 更新分区也从这里取原页面骨架）
+  // 片段缓存：按文件缓存 #main-content 的内容（动态页的统计 / 更新也从这里取原页面骨架）
   const pageCache = new Map();
 
   async function fetchPageHtml(file) {
@@ -133,105 +131,66 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const pageMap = {
     home: null,
-    life: "html/life.html",
-    notes: "html/notes.html",
     about: "html/about.html",
+    activity: "html/activity.html",
   };
+  const INFO_PAGES = ["about", "activity"];
+  const isInfoPage = (page) => INFO_PAGES.includes(page);
 
-  // 已并入 Life 的旧路由：?page=anime / ?page=gallery 仍可访问，进入时规范化到 Life 对应分区
-  const legacyRoutes = {
-    anime: { tab: "works", type: "anime" },
-    gallery: { tab: "collections", type: "gallery" },
-  };
+  // 旧的统计 / 更新入口（站内残留调用，如 stats.js 的「最近变化」）一律落到动态页
+  const legacyRoutes = { stats: "activity", update: "activity" };
 
-  // 已并入 About 的旧路由：?page=stats / ?page=update 规范化到 About 对应分区
-  const aboutLegacyRoutes = { stats: "stats", update: "update" };
-
-  // 旧路由归属的一级页面（导航高亮、data-page 都以它为准）
   function canonicalPage(page) {
-    if (Object.prototype.hasOwnProperty.call(legacyRoutes, page)) return "life";
-    if (Object.prototype.hasOwnProperty.call(aboutLegacyRoutes, page)) return "about";
+    if (Object.prototype.hasOwnProperty.call(legacyRoutes, page)) return legacyRoutes[page];
     return page;
   }
 
-  // Life 的分区状态全部保存在 URL 中（tab / type / status / entry），可分享、可刷新
-  const LIFE_PARAMS = ["tab", "type", "status", "entry"];
-
-  function lifeParamsFromUrl() {
-    const params = new URLSearchParams(window.location.search);
-    const result = {};
-    LIFE_PARAMS.forEach((key) => {
-      const value = params.get(key);
-      if (value) result[key] = value;
-    });
-    return result;
-  }
-
-  function lifeUrl(life = {}) {
-    const params = new URLSearchParams({ page: "life" });
-    LIFE_PARAMS.forEach((key) => {
-      if (life[key]) params.set(key, life[key]);
-    });
-    return `index.html?${params.toString()}`;
-  }
-  window._lifeUrl = lifeUrl;
-
-  // About 的分区状态同样保存在 URL 中：?page=about&tab=overview|stats|update[&update=…]
-  const ABOUT_TABS = ["overview", "stats", "update"];
-  const ABOUT_KEYS = ["page", "tab", "update"];
-
+  /* ---------- about / activity 的状态与地址 ---------- */
   function normalizeAbout(raw = {}) {
-    const tab = ABOUT_TABS.includes(raw.tab) ? raw.tab : "overview";
-    const update = tab === "update" && /^[\w.-]{1,120}$/.test(raw.update || "") ? raw.update : "";
+    const tab = ["activity", "stats", "update"].includes(raw.tab) ? "activity" : "overview";
+    const update = tab === "activity" && /^[\w.-]{1,120}$/.test(raw.update || "") ? raw.update : "";
     return update ? { tab, update } : { tab };
   }
 
-  // 同时识别旧地址：?page=stats → 统计，?page=update[&update=…] → 更新
-  function aboutParamsFromUrl() {
-    const params = new URLSearchParams(window.location.search);
-    const page = params.get("page");
-    const tab = aboutLegacyRoutes[page] || params.get("tab") || "";
-    return normalizeAbout({ tab, update: params.get("update") || "" });
+  function aboutPageOf(about) {
+    return normalizeAbout(about).tab === "activity" ? "activity" : "about";
   }
 
-  // 规范地址：page、tab、update 在前；当前已是 About（含旧地址）时，其余未知参数原样保留在后
+  function aboutParamsFrom(search) {
+    const params = new URLSearchParams(search);
+    const page = canonicalPage(params.get("page") || "home");
+    return normalizeAbout({ tab: page === "activity" ? "activity" : "overview", update: params.get("update") || "" });
+  }
+
+  function aboutParamsFromUrl() {
+    return aboutParamsFrom(window.location.search);
+  }
+
   function aboutUrl(about = {}) {
     const next = normalizeAbout(about);
-    const params = new URLSearchParams({ page: "about", tab: next.tab });
+    if (next.tab === "overview") return "index.html?page=about";
+    const params = new URLSearchParams({ page: "activity" });
     if (next.update) params.set("update", next.update);
-    const current = new URLSearchParams(window.location.search);
-    if (canonicalPage(current.get("page") || "home") === "about") {
-      current.forEach((value, key) => {
-        if (!ABOUT_KEYS.includes(key)) params.append(key, value);
-      });
-    }
     return `index.html?${params.toString()}`;
   }
   window._aboutUrl = aboutUrl;
   window._aboutParamsFromUrl = aboutParamsFromUrl;
-
-  const aboutNavLabels = { stats: "关于 · 统计", update: "关于 · 更新" };
+  // 兼容 about.js 旧接口：分区切换时同步 data-about-section（CSS 读取）
+  window._syncAboutTab = (tab) => {
+    document.documentElement.dataset.aboutSection = normalizeAbout({ tab }).tab;
+  };
 
   function getPageFromHref(href) {
     if (!href) return null;
     if (href === "index.html" || href === "./" || href === "/") return "home";
-    if (href.startsWith("index.html?page=")) {
-      return new URLSearchParams(href.split("?")[1]).get("page") || "home";
+    if (href.startsWith("index.html?")) {
+      return canonicalPage(new URLSearchParams(href.split("?")[1]).get("page") || "home");
     }
     return null;
   }
 
   function getCurrentPageFromUrl() {
-    return new URLSearchParams(window.location.search).get("page") || "home";
-  }
-
-  function resetNavLabel(link) {
-    const label = link.querySelector(".nav-label");
-    if (!label) return;
-    if (!link.dataset.navBaseLabel) {
-      link.dataset.navBaseLabel = label.textContent.trim();
-    }
-    label.textContent = link.dataset.navBaseLabel;
+    return canonicalPage(new URLSearchParams(window.location.search).get("page") || "home");
   }
 
   function syncCurrentPage(page) {
@@ -243,87 +202,18 @@ document.addEventListener("DOMContentLoaded", () => {
     }));
   }
 
-  function updateHighlight(page) {
-    const displayPage = canonicalPage(page);
-    const aboutLabel = displayPage === "about"
-      ? aboutNavLabels[document.documentElement.dataset.aboutSection] || ""
-      : "";
-
-    navLinks.forEach((link) => {
-      const linkPage = getPageFromHref(link.getAttribute("href"));
-      resetNavLabel(link);
-      link.classList.toggle("active", linkPage === displayPage);
-      if (linkPage === displayPage) link.setAttribute('aria-current', 'page');
-      else link.removeAttribute('aria-current');
-
-      if (linkPage === "about" && aboutLabel) {
-        const label = link.querySelector(".nav-label");
-        if (label) label.textContent = aboutLabel;
-      }
-    });
-  }
-
-  // About 切换分区时调用：记录当前分区（CSS 宽度、导航文字都读它）并刷新导航
-  function syncAboutTab(tab) {
-    document.documentElement.dataset.aboutSection = normalizeAbout({ tab }).tab;
-    if (canonicalPage(getCurrentPageFromUrl()) === "about") updateHighlight("about");
-  }
-  window._syncAboutTab = syncAboutTab;
-
   function setUrl(page, push = true, options = {}) {
-    if (page === "life") {
-      const life = options.life || (options.preserveLife ? lifeParamsFromUrl() : {});
-      const state = { page, life };
-      if (push) history.pushState(state, "", lifeUrl(life));
-      else history.replaceState(state, "", lifeUrl(life));
-      return;
+    let url = "index.html";
+    let state = { page };
+    if (isInfoPage(page)) {
+      const about = normalizeAbout(options.about || (options.preserveAbout ? aboutParamsFromUrl() : { tab: page === "activity" ? "activity" : "overview" }));
+      url = aboutUrl(about);
+      state = { page, about };
+    } else if (page !== "home") {
+      url = `index.html?page=${page}`;
     }
-
-    if (page === "about") {
-      const about = normalizeAbout(options.about || (options.preserveAbout ? aboutParamsFromUrl() : {}));
-      const state = { page, about };
-      if (push) history.pushState(state, "", aboutUrl(about));
-      else history.replaceState(state, "", aboutUrl(about));
-      return;
-    }
-
-    let url = page === "home" ? "index.html" : `index.html?page=${page}`;
-    const search = options.preserveSearch
-      ? new URLSearchParams(window.location.search).get("search")
-      : "";
-
-    if (search) {
-      const joiner = url.includes("?") ? "&" : "?";
-      url = `${url}${joiner}search=${encodeURIComponent(search)}`;
-    }
-
-    // options.note：站内入口（如主页笔记卡）直接指定文章，格式同 URL 中的 note 参数值
-    const note = page !== 'notes' ? ''
-      : options.note || (options.preserveNote ? new URLSearchParams(window.location.search).get('note') : '');
-    if (note) url += `&note=${encodeURIComponent(note)}`;
-
-    const state = { page };
-    if (note) state.note = note;
-    if (search) state.search = search;
-
-    if (push) {
-      history.pushState(state, "", url);
-    } else {
-      history.replaceState(state, "", url);
-    }
-  }
-
-  function renderMathSafe() {
-    if (!window.renderMathInElement) return;
-    renderMathInElement(document.getElementById("main-content"), {
-      delimiters: [
-        { left: "$$", right: "$$", display: true },
-        { left: "$", right: "$", display: false },
-        { left: "\\(", right: "\\)", display: false },
-        { left: "\\[", right: "\\]", display: true }
-      ],
-      throwOnError: false
-    });
+    if (push) history.pushState(state, "", url);
+    else history.replaceState(state, "", url);
   }
 
   function initAboutDeclarationModal() {
@@ -372,24 +262,25 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function runPageInit(page) {
-    if (page === "home"    && typeof window.initHomeCards === "function") window.initHomeCards();
-    if (page === "life"    && typeof window.initLifePage  === "function") window.initLifePage();
-    if (page === "notes"  && typeof window.initNotesPage === "function") window.initNotesPage();
-    if (page === "about") {
+    if (isInfoPage(page)) {
       initAboutDeclarationModal();
       if (typeof window.initAboutPage === "function") window.initAboutPage();
     }
   }
 
+  function resetScroll() {
+    document.querySelector(".page-card")?.scrollTo(0, 0);
+    document.querySelector(".layout")?.scrollTo(0, 0);
+  }
+
   function afterPageLoad(page, push, options = {}, request = routeRequest) {
     syncCurrentPage(page);
-    updateHighlight(page);
     setUrl(page, push, options);
+    if (push) resetScroll();
     requestAnimationFrame(() => {
       // 下一帧前已有新的导航：不再初始化这个页面（否则它会按新地址改写 URL）
       if (request !== routeRequest) return;
       runPageInit(page);
-      if (page === "notes") setTimeout(renderMathSafe, 0);
     });
   }
 
@@ -399,11 +290,9 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   /* -----------------------------------------------------------
-   * 导航令牌：每个用户导航意图（主导航点击、浏览器前进后退、
-   * About / Life / Notes 内部写入新历史记录）都会领取新令牌。
-   * 尚未完成的跨页请求在落地前核对令牌，过期则直接丢弃：
-   * 不替换页面、不改 URL、不追加历史；同时清掉它留下的加载状态。
-   * 最后一次导航意图决定最终页面。
+   * 导航令牌：每个用户导航意图（链接点击、浏览器前进后退、
+   * About / 动态页内部写入新历史记录）都会领取新令牌。
+   * 尚未完成的跨页请求在落地前核对令牌，过期则直接丢弃。
    * ----------------------------------------------------------- */
   let routeRequest = 0;
   function beginNavigation() {
@@ -416,33 +305,24 @@ document.addEventListener("DOMContentLoaded", () => {
   async function loadPage(page, push = true, options = {}) {
     const request = beginNavigation();
     if (Object.prototype.hasOwnProperty.call(legacyRoutes, page)) {
-      options = { ...options, life: { ...legacyRoutes[page] } };
-      page = "life";
-    }
-    if (Object.prototype.hasOwnProperty.call(aboutLegacyRoutes, page)) {
-      // 旧的统计 / 更新入口：沿用 URL 中的单条更新标识（若有）
       const update = page === "update" && options.preserveUpdate
         ? new URLSearchParams(window.location.search).get("update") || ""
         : "";
-      options = { ...options, about: { tab: aboutLegacyRoutes[page], update } };
-      page = "about";
+      options = { ...options, about: { tab: "activity", update } };
+      page = "activity";
     }
-    if (page === "about") {
-      const about = normalizeAbout(options.about || (options.preserveAbout ? aboutParamsFromUrl() : {}));
+    // about 与 activity 由同一份状态决定落到哪个骨架
+    if (isInfoPage(page)) {
+      const about = normalizeAbout(options.about || (options.preserveAbout ? aboutParamsFromUrl() : { tab: page === "activity" ? "activity" : "overview" }));
       options = { ...options, about };
+      page = aboutPageOf(about);
       document.documentElement.dataset.aboutSection = about.tab;
-    }
-    // 已在 Life 中：只切换分区，不重新加载骨架（保留各分区已渲染的状态）
-    if (page === "life" && options.life && window.LifePage?.isMounted()) {
-      updateHighlight("life");
-      window.LifePage.go(options.life, { push });
-      return;
-    }
-    // 已在 About 中：同理只切换分区
-    if (page === "about" && window.AboutPage?.isMounted()) {
-      updateHighlight("about");
-      window.AboutPage.go(options.about, { push });
-      return;
+      // 已挂载的就是这个骨架：只切换状态（动态页内打开 / 关闭单条更新），不重新加载
+      if (window.AboutPage?.isMounted() && window.AboutPage.canShow?.(about.tab)) {
+        syncCurrentPage(page);
+        window.AboutPage.go(about, { push });
+        return;
+      }
     }
     // 未知或已退役的路由统一 replace 回主页，涵盖旧历史记录与站内调用。
     if (!Object.prototype.hasOwnProperty.call(pageMap, page)) {
@@ -485,78 +365,40 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // 暴露给 search.js / stats.js 等使用
   window._loadPage = loadPage;
 
-  document.querySelectorAll('.site-nav a, .rail .logo, .site-toolbar .logo').forEach((link) => {
-    link.addEventListener("click", (e) => {
-      const href = link.getAttribute("href");
-      const page = getPageFromHref(href);
-      if (page && href.startsWith("index.html")) {
-        e.preventDefault();
-        // 如果已经在目标页，不做任何操作（避免污染历史栈，
-        // 之前每点一次当前页 nav 都会多 push 一条历史）
-        if (page === getCurrentPageFromUrl()) return;
-        loadPage(page, true);
-      }
-    });
+  // 站内链接（门户、页面工具栏、About 正文……）统一走路由；修饰键、新窗口、已被处理的点击保持默认行为
+  document.addEventListener("click", (event) => {
+    if (event.defaultPrevented || event.button !== 0
+      || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+    if (!link || (link.target && link.target !== "_self") || link.hasAttribute("download")) return;
+    const href = link.getAttribute("href");
+    const page = getPageFromHref(href);
+    if (!page || !Object.prototype.hasOwnProperty.call(pageMap, page)) return;
+    event.preventDefault();
+    const options = isInfoPage(page) ? { about: aboutParamsFrom(href.split("?")[1] || "") } : {};
+    // 已经在目标地址：不追加历史
+    if (href === `index.html${window.location.search}` || (page === "home" && getCurrentPageFromUrl() === "home")) return;
+    loadPage(page, true, options);
   });
 
   window.addEventListener("popstate", (e) => {
     const state = e.state || {};
-    // 前进 / 后退本身就是新的导航意图：先作废尚未完成的跨页请求，
-    // 下面原地切换已挂载的 Life / About 时它们才不会在稍后覆盖回来
+    // 前进 / 后退本身就是新的导航意图：先作废尚未完成的跨页请求
     beginNavigation();
 
-    // 搜索结果页回退
-    if (state.search) {
-      const kw = new URLSearchParams(window.location.search).get("search");
-      if (kw && typeof runSearch === "function") {
-        runSearch(kw).then(results => renderSearchResults(kw, results));
-        document.getElementById("search-input").value = kw;
-      }
-      return;
-    }
-
     const page = canonicalPage(state.page || getCurrentPageFromUrl());
-    syncCurrentPage(page);
 
-    // Life 分区回退：骨架还在就原地切换，否则重新加载并沿用 URL 中的分区
-    if (page === "life") {
-      updateHighlight("life");
-      if (window.LifePage?.isMounted()) window.LifePage.syncFromUrl();
-      else loadPage("life", false, { preserveLife: true });
-      return;
-    }
-
-    // About 分区 / 更新详情回退：同 Life，URL（含旧地址）就是唯一状态来源
-    if (page === "about") {
-      document.documentElement.dataset.aboutSection = aboutParamsFromUrl().tab;
-      updateHighlight("about");
-      if (window.AboutPage?.isMounted()) window.AboutPage.syncFromUrl();
-      else loadPage("about", false, { preserveAbout: true });
-      return;
-    }
-
-    if (page === 'notes'&& (state.note || new URLSearchParams(location.search).has('note'))) {
-      loadPage('notes', false, { preserveNote: true });
-      return;
-    }
-
-    // 笔记详情回退：notes.js 通过 pushState 管理自身历史
-    if (page === "notes" && !state.note) {
-      if (!document.getElementById("notes-content")) {
-        if (pageCache.has(pageMap.notes)) {
-          main.innerHTML = pageCache.get(pageMap.notes);
-          updateHighlight("notes");
-          requestAnimationFrame(() => {
-            if (typeof window.initNotesPage === "function") window.initNotesPage();
-          });
-        } else {
-          loadPage("notes", false);
-        }
+    if (isInfoPage(page)) {
+      const about = aboutParamsFromUrl();
+      document.documentElement.dataset.aboutSection = about.tab;
+      if (window.AboutPage?.isMounted() && window.AboutPage.canShow?.(about.tab)) {
+        syncCurrentPage(page);
+        window.AboutPage.syncFromUrl();
+      } else {
+        loadPage(page, false, { preserveAbout: true });
       }
-      updateHighlight("notes");
       return;
     }
 
@@ -565,43 +407,26 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const initialParams = new URLSearchParams(window.location.search);
   const initialPage = getCurrentPageFromUrl();
-  const initialSearch = initialParams.get("search");
-  if (canonicalPage(initialPage) === "about") {
+  if (isInfoPage(initialPage)) {
     document.documentElement.dataset.aboutSection = aboutParamsFromUrl().tab;
   }
   syncCurrentPage(initialPage);
-  updateHighlight(initialPage);
 
   if (initialPage !== "home") {
-    // 关键：在替换 DOM 之前先把原始主页 HTML 抓下来缓存
-    // 如果此刻 DOM 里的 #main-content 还没被其他脚本污染，直接用它
-    if (homeContent === null) {
-      // 再保险一点：检测一下当前是不是像主页（有 .home-hero 或 .home-page）
-      if (main.querySelector(".home-page") || main.querySelector(".home-hero")) {
-        homeContent = main.innerHTML;
-      }
-      // 如果连这个都没有，getHomeContent() 会按需 fetch
+    // 在替换 DOM 之前先把原始主页骨架缓存下来
+    if (homeContent === null && main.querySelector(".home-page")) {
+      homeContent = main.innerHTML;
     }
     loadPage(initialPage, false, {
-      preserveSearch: !!initialSearch,
       preserveUpdate: initialParams.has("update"),
-      preserveNote: initialParams.has('note'),
-      preserveLife: initialPage === "life",
-      preserveAbout: canonicalPage(initialPage) === "about",
+      preserveAbout: isInfoPage(initialPage),
     });
   } else {
-    // 当前在主页，抓一份骨架缓存起来
     if (homeContent === null) {
       homeContent = main.innerHTML;
     }
-    if (initialSearch) {
-      history.replaceState({ search: initialSearch }, "", window.location.href);
-    } else {
-      history.replaceState({ page: "home" }, "", "index.html");
-    }
-    // 首次进入主页时，home-cards.js 自己的 DOMContentLoaded 会初始化卡片，
-    // 这里不再调用 runPageInit("home")，避免双重渲染。
-    // SPA 切换回主页时由 loadPage("home") → afterPageLoad → runPageInit("home") 处理。
+    // 门户自身的调试参数（如以后背景引擎的 ?debug=1）保留在地址里
+    history.replaceState({ page: "home" }, "", `index.html${initialParams.has("page") ? "" : window.location.search}`);
   }
 });
 

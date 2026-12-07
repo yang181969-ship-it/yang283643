@@ -140,13 +140,14 @@
     return item.page || pageByType[item.type] || "update";
   }
 
-  // 统计、更新已并入 About;其余旧页面名由 main.js 规范化
-  const ABOUT_TABS = { stats: "stats", update: "update", about: "overview" };
+  // 统计、更新属于动态页(?page=activity);其余旧页面名由 main.js 规范化
+  const ACTIVITY_PAGES = { stats: true, update: true, activity: true };
 
   function pageHref(page) {
     const prefix = document.body.dataset.standalone === "true" ? "../" : "";
     if (page === "home") return `${prefix}index.html`;
-    if (ABOUT_TABS[page]) return `${prefix}index.html?page=about&tab=${ABOUT_TABS[page]}`;
+    if (ACTIVITY_PAGES[page]) return `${prefix}index.html?page=activity`;
+    if (page === "about") return `${prefix}index.html?page=about`;
     return `${prefix}index.html?page=${encodeURIComponent(page)}`;
   }
 
@@ -1030,7 +1031,7 @@
     if (pageChangeBound) return;
     pageChangeBound = true;
     window.addEventListener("y181:pagechange", event => {
-      if (event.detail?.page !== "about") stopHeroAnimation();
+      if (event.detail?.page !== "activity") stopHeroAnimation();
     });
   }
 

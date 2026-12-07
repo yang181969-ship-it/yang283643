@@ -1,0 +1,320 @@
+// ============================================================
+// 主页全屏门户 .portal(index.html 中 [data-portal],只在 data-page="home" 时显示)
+// 自上而下:署名 → 时间与日期 → 留白(背景)→ 五个子站入口 → 版权(进入 About)
+// 左下:Email、GitHub;右下:音乐、网页动态。
+// 门户始终叠在风景背景上,文字统一为白色,不跟随明暗主题。
+// 画面中央约 40% 宽度留给这些 UI,背景引擎的构图需要避让这里。
+// ============================================================
+
+.portal {
+  --portal-ink: #fff;
+  --portal-glass: rgb(255 255 255 / .1);
+  --portal-glass-hover: rgb(255 255 255 / .2);
+  --portal-line: rgb(255 255 255 / .5);
+  --portal-shadow: 0 1px 14px rgb(18 38 52 / .35);
+  --portal-edge: clamp(16px, 2.4vw, 36px);
+  --portal-site: clamp(56px, min(6.6vw, 11vh), 104px);
+
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: none;
+  overflow: hidden;
+  background: #56788f;
+  color: var(--portal-ink);
+  font-family: "Segoe UI", "SF Pro Display", system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:root[data-page="home"] .portal { display: block; }
+
+// ---------- 背景(占位插画;场景引擎以后挂载到这里) ----------
+.portal-scene {
+  position: absolute;
+  inset: 0;
+}
+
+.portal-scene__art {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+// ---------- 前景 UI ----------
+.portal-ui {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  padding: calc(var(--safe-top) + clamp(24px, 5vh, 52px)) var(--portal-edge) calc(var(--safe-bottom) + clamp(14px, 2.4vh, 24px));
+  text-shadow: var(--portal-shadow);
+  text-align: center;
+}
+
+.portal-name {
+  margin: 0;
+  padding-left: .42em; // 抵消末尾字距,视觉居中
+  color: var(--portal-ink);
+  font-size: clamp(18px, 2.2vw, 32px);
+  font-weight: 400;
+  letter-spacing: .42em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.portal-clock {
+  margin-top: clamp(16px, 9vh, 112px);
+}
+
+.portal-time {
+  display: block;
+  font-size: clamp(64px, min(12vw, 20vh), 168px);
+  font-weight: 200;
+  line-height: 1;
+  letter-spacing: .01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.portal-date {
+  margin: clamp(10px, 2vh, 20px) 0 0;
+  padding-left: .18em;
+  color: var(--portal-ink);
+  font-size: clamp(14px, 1.6vw, 22px);
+  font-weight: 500;
+  letter-spacing: .18em;
+  line-height: 1.3;
+}
+
+// ---------- 子站入口 ----------
+.portal-sites {
+  display: flex;
+  justify-content: center;
+  gap: clamp(10px, 1.3vw, 22px);
+  margin-top: auto;
+}
+
+.portal-site {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--portal-site);
+  height: var(--portal-site);
+  border: 1.5px solid var(--portal-line);
+  border-radius: calc(var(--portal-site) * .27);
+  background: var(--portal-glass);
+  -webkit-backdrop-filter: blur(10px) saturate(1.15);
+  backdrop-filter: blur(10px) saturate(1.15);
+  box-shadow: 0 6px 22px rgb(18 38 52 / .12), inset 0 1px 0 rgb(255 255 255 / .18);
+  color: var(--portal-ink);
+  text-decoration: none;
+  transition: background-color .2s ease, transform .2s ease, opacity .2s ease, border-color .2s ease;
+
+  > svg {
+    width: 52%;
+    height: 52%;
+    filter: drop-shadow(var(--portal-shadow));
+  }
+
+  &:hover {
+    background: var(--portal-glass-hover);
+    border-color: rgb(255 255 255 / .7);
+    transform: translateY(-2px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--portal-ink);
+    outline-offset: 3px;
+  }
+
+  // 未上线:图标与边框变淡(不降整体透明度,否则毛玻璃会透出背后的线条),点击只提示「即将上线」
+  &.is-soon {
+    border-color: rgb(255 255 255 / .26);
+    background: rgb(255 255 255 / .06);
+    > svg { opacity: .5; }
+    .portal-site__name,
+    .portal-site__cn { opacity: .75; }
+    &:hover { transform: none; > svg { opacity: .7; } }
+  }
+}
+
+// 名称:桌面端悬停 / 键盘聚焦时在入口上方淡入
+.portal-site__label {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgb(20 36 48 / .55);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-shadow: none;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 4px);
+  transition: opacity .18s ease, transform .18s ease;
+}
+
+.portal-site:hover .portal-site__label,
+.portal-site:focus-visible .portal-site__label {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+// ---------- 版权(进入 About) ----------
+.portal-copy {
+  margin-top: clamp(12px, 2.4vh, 22px);
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: rgb(255 255 255 / .92);
+  font-size: 15px;
+  letter-spacing: .02em;
+  text-decoration: none;
+  text-underline-offset: 4px;
+
+  &:hover { text-decoration: underline; color: var(--portal-ink); }
+  &:focus-visible { outline: 2px solid var(--portal-ink); outline-offset: 2px; }
+}
+
+// ---------- 左右下角 ----------
+.portal-corner {
+  position: absolute;
+  bottom: calc(var(--safe-bottom) + clamp(10px, 2vh, 20px));
+  display: flex;
+  gap: clamp(4px, .8vw, 12px);
+
+  &--left { left: calc(var(--safe-left) + var(--portal-edge) - 8px); }
+  &--right { right: calc(var(--safe-right) + var(--portal-edge) - 8px); }
+}
+
+.portal-icon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--portal-ink);
+  cursor: pointer;
+  transition: background-color .18s ease;
+
+  > svg,
+  .music-glyph__note {
+    width: 30px;
+    height: 30px;
+    filter: drop-shadow(var(--portal-shadow));
+  }
+
+  .music-glyph { width: 30px; height: 30px; flex-basis: 30px; }
+  .music-glyph__note { transition: transform var(--tool-dur, 200ms) ease; }
+
+  // 播放进度环(music-player.js 在播放时给按钮加 data-ring)
+  .music-ring {
+    position: absolute;
+    top: -6px;
+    left: -6px;
+    width: 42px;
+    height: 42px;
+    overflow: visible;
+    pointer-events: none;
+    transform: rotate(-90deg);
+    opacity: 0;
+    transition: opacity .2s ease;
+
+    circle { fill: none; stroke-width: 1.75; }
+  }
+
+  .music-ring__progress { stroke: var(--portal-ink); }
+
+  &:hover,
+  &[aria-expanded="true"] { background: rgb(255 255 255 / .14); }
+
+  &:focus-visible {
+    outline: 2px solid var(--portal-ink);
+    outline-offset: 1px;
+  }
+}
+
+// ---------- 「即将上线」提示 ----------
+.portal-toast {
+  position: absolute;
+  left: 50%;
+  // 高于入口上方的悬停名称,两者不重叠
+  bottom: calc(var(--safe-bottom) + var(--portal-site) + 150px);
+  margin: 0;
+  padding: 8px 16px;
+  color: var(--portal-ink);
+  border-radius: 999px;
+  background: rgb(20 36 48 / .6);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  font-size: 14px;
+  font-weight: 600;
+  text-shadow: none;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 6px);
+  transition: opacity .2s ease, transform .2s ease;
+
+  &.is-visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+// ---------- 触屏 / 窄屏:名称常驻在图标下方(只显示英文名) ----------
+@media (hover: none), (max-width: 640px) {
+  .portal-sites { margin-bottom: 18px; }
+
+  .portal-site__label {
+    top: calc(100% + 6px);
+    bottom: auto;
+    padding: 0;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    font-size: 11px;
+    font-weight: 500;
+    opacity: .92;
+    transform: translateX(-50%);
+    text-shadow: var(--portal-shadow);
+  }
+
+  .portal-site:hover .portal-site__label,
+  .portal-site:focus-visible .portal-site__label { transform: translateX(-50%); }
+
+  .portal-site__cn { display: none; }
+}
+
+@media (max-width: 640px) {
+  .portal { --portal-site: clamp(50px, 14vw, 64px); }
+  .portal-sites { gap: clamp(8px, 2.6vw, 14px); }
+  .portal-copy { font-size: 13px; }
+  .portal-icon { width: 42px; height: 42px; }
+  .portal-icon > svg,
+  .portal-icon .music-glyph,
+  .portal-icon .music-glyph__note { width: 24px; height: 24px; }
+  .portal-icon .music-ring { top: -5px; left: -5px; width: 34px; height: 34px; }
+}
+
+// 矮屏(手机横屏):时间往上收,给入口留出空间
+@media (max-height: 480px) {
+  .portal-clock { margin-top: 2vh; }
+  .portal-sites { margin-bottom: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portal-site,
+  .portal-site__label,
+  .portal-toast { transition: none; }
+}

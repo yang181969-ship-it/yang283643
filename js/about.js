@@ -1,22 +1,22 @@
 /* =============================================================
- * js/about.js —— About 关于页（网站信息中心）
+ * js/about.js —— About（系列介绍）与 Activity（网页动态）共用的页面控制器
  *
- * 分区状态全部来自 URL：?page=about&tab=…[&update=…]
- *   overview  概览：网站简介、统计 / 更新入口、建站信息与声明（html/about.html 自带）
- *   stats     统计：首次进入时取 html/stats.html 的原统计页骨架挂载，交给 js/stats.js
- *   update    更新：首次进入时取 html/update.html 的原更新日志骨架挂载，交给 js/update.js
- *   update=…  单条更新详情（在更新分区内与列表切换，标识即 content/updates/<标识>.md）
- * 旧地址 ?page=stats / ?page=update[&update=…] 由 index.html 头部脚本与 main.js 规范化到这里。
+ * 状态全部来自 URL，由 main.js 的 _aboutUrl / _aboutParamsFromUrl 解析：
+ *   overview  ?page=about                   html/about.html：整个网站系列的介绍、技术说明与声明
+ *   activity  ?page=activity[&update=…]     html/activity.html：上方站点统计 + 下方更新时间线
+ *   update=…  单条更新详情（在更新区内与列表切换，标识即 content/updates/<标识>.md）
+ * 统计、更新不在 activity.html 里复制标记：首次进入时分别取 html/stats.html 与 html/update.html
+ * 的原骨架挂载，交给 js/stats.js、js/update.js。
  *
- * 生命周期：main.js 每次把 html/about.html 放进 #main-content 后调用 initAboutPage()。
+ * 生命周期：main.js 每次把骨架放进 #main-content 后调用 initAboutPage()。
  * 所有监听都绑定在本次挂载的 DOM 上（委托），离开页面随 DOM 一起销毁，不会叠加。
- * 统计 / 更新分区在同一次挂载内只挂载、初始化一次；切走再切回保留原有状态。
- * 异步结果晚到（已离开 About，或 About 已被重新挂载）时直接丢弃。
+ * 目标状态属于另一份骨架（About ↔ Activity）时交给 main.js 重新加载。
+ * 异步结果晚到（已离开页面，或页面已被重新挂载）时直接丢弃。
  * ============================================================= */
 (() => {
   "use strict";
 
-  const TABS = ["overview", "stats", "update"];
+  const TABS = ["overview", "activity"];
   const SOURCES = {
     stats: { file: "html/stats.html", selector: ".stats-page" },
     update: { file: "html/update.html", selector: ".update-page" },
@@ -46,27 +46,22 @@
     return m ? { y: m[1], m: m[2], d: m[3], iso: m[0] } : null;
   }
 
-  function scroller() {
-    return window.matchMedia("(max-width: 900px)").matches
-      ? document.querySelector(".layout")
-      : root?.closest(".page-card, .content-scroll");
-  }
-
   function normalize(raw = {}) {
-    const tab = TABS.includes(raw.tab) ? raw.tab : "overview";
-    const update = tab === "update" && /^[\w.-]{1,120}$/.test(raw.update || "") ? raw.update : "";
+    const tab = ["activity", "stats", "update"].includes(raw.tab) ? "activity" : "overview";
+    const update = tab === "activity" && /^[\w.-]{1,120}$/.test(raw.update || "") ? raw.update : "";
     return update ? { tab, update } : { tab, update: "" };
   }
 
   function readUrl() {
     if (typeof window._aboutParamsFromUrl === "function") return window._aboutParamsFromUrl();
     const params = new URLSearchParams(window.location.search);
-    return { tab: params.get("tab") || "", update: params.get("update") || "" };
+    return { tab: params.get("page") === "activity" ? "activity" : "overview", update: params.get("update") || "" };
   }
 
   function aboutUrl(s) {
     if (typeof window._aboutUrl === "function") return window._aboutUrl(s);
-    const params = new URLSearchParams({ page: "about", tab: s.tab });
+    if (s.tab !== "activity") return "index.html?page=about";
+    const params = new URLSearchParams({ page: "activity" });
     if (s.update) params.set("update", s.update);
     return `index.html?${params}`;
   }
@@ -77,12 +72,16 @@
   function go(raw, { push = true } = {}) {
     if (!isMounted()) return;
     const next = normalize(raw);
+    if (!canShow(next.tab)) {
+      window._loadPage?.(next.tab === "activity" ? "activity" : "about", push, { about: next });
+      return;
+    }
     const url = aboutUrl(next);
     if (`index.html${window.location.search}` !== url) {
       const about = next.update ? { tab: next.tab, update: next.update } : { tab: next.tab };
       // 从列表打开详情时记下来源：「返回更新列表」直接后退，不叠加历史
-      if (push && next.update && state && state.tab === "update" && !state.update) about.fromList = true;
-      const historyState = { page: "about", about };
+      if (push && next.update && state && state.tab === "activity" && !state.update) about.fromList = true;
+      const historyState = { page: next.tab === "activity" ? "activity" : "about", about };
       // 新的历史记录 = 新的导航意图：作废 main.js 中尚未完成的跨页请求
       if (push) window._beginNavigation?.();
       if (push) history.pushState(historyState, "", url);
@@ -98,62 +97,44 @@
 
   // 详情 → 列表。返回 false 表示当前不在详情，调用方可走默认行为（如 history.back）
   function closeUpdateDetail() {
-    if (!isMounted() || !state || state.tab !== "update" || !state.update) return false;
+    if (!isMounted() || !state || state.tab !== "activity" || !state.update) return false;
     if (history.state?.about?.fromList) history.back();
-    else go({ tab: "update" });
+    else go({ tab: "activity" });
     return true;
+  }
+
+  function canShow(tab) {
+    return isMounted() && Boolean(root.querySelector(`[data-about-panel="${tab}"]`));
   }
 
   function apply(next) {
     const prev = state;
     state = next;
-
-    $$("[data-about-tab]").forEach((tab) => {
-      const active = tab.dataset.aboutTab === next.tab;
-      tab.setAttribute("aria-selected", String(active));
-      tab.tabIndex = active ? 0 : -1;
-    });
-    $$("[data-about-panel]").forEach((panel) => {
-      panel.hidden = panel.dataset.aboutPanel !== next.tab;
-    });
     root.dataset.aboutCurrent = next.tab;
-    // 导航文字（关于 · 统计 / 关于 · 更新）与统计分区的宽屏布局都读这个状态
     if (typeof window._syncAboutTab === "function") window._syncAboutTab(next.tab);
     else document.documentElement.dataset.aboutSection = next.tab;
 
-    if (prev && prev.tab === "stats" && next.tab !== "stats") window.StatsPage?.pause();
-    if (prev && prev.tab === "update" && next.tab !== "update") {
-      // 切离更新分区：作废还在加载的详情，它回来时不能再改滚动或焦点
-      window.cancelUpdateDetail?.();
-      closeUpdateOverlays();
+    if (next.tab === "overview") {
+      renderOverview();
+      return;
     }
 
-    if (next.tab === "overview") renderOverview();
-    if (next.tab === "stats") {
-      mountPanel("stats").then((ok) => {
-        if (ok && isMounted() && state.tab === "stats") window.StatsPage?.resume();
-      });
-    }
-    if (next.tab === "update") {
-      mountPanel("update").then((ok) => {
-        if (!ok || !isMounted() || state.tab !== "update") return;
-        // 以完成时的最新状态为准（等待期间可能已切换详情或返回列表）
-        if (state.update) window.openUpdateDetail?.(state.update);
-        else window.closeUpdateDetail?.();
-      });
-    }
+    // 动态页：统计在上、更新在下，两块同时挂载；打开单条更新时只显示详情
+    const detail = Boolean(next.update);
+    root.toggleAttribute("data-update-open", detail);
+    if (prev && prev.update && !detail) closeUpdateOverlays();
 
-    if (prev && prev.tab !== next.tab) keepPanelInView();
-  }
-
-  // 用户已经滚过标签栏时，切换分区后把新内容的开头放到标签栏下方
-  function keepPanelInView() {
-    const tabs = $(".about-tabs");
-    const panel = $(`[data-about-panel="${state.tab}"]`);
-    if (!tabs || !panel) return;
-    const gap = panel.getBoundingClientRect().top - tabs.getBoundingClientRect().bottom;
-    if (gap >= 0) return;
-    scroller()?.scrollBy({ top: gap - 8 });
+    mountPanel("stats").then((ok) => {
+      if (!ok || !isMounted()) return;
+      if (state.update) window.StatsPage?.pause();
+      else window.StatsPage?.resume();
+    });
+    mountPanel("update").then((ok) => {
+      if (!ok || !isMounted() || state.tab !== "activity") return;
+      // 以完成时的最新状态为准（等待期间可能已切换详情或返回列表）
+      if (state.update) window.openUpdateDetail?.(state.update);
+      else window.closeUpdateDetail?.();
+    });
   }
 
   // 离开更新分区时收起日历与筛选菜单（它们是浮层，留着会挡住其他分区）
@@ -207,8 +188,8 @@
         let ready = true;
         if (tab === "stats" && typeof window.initStatsPage === "function") {
           window.initStatsPage();
-          // 骨架晚到时用户可能已经切走：按此刻的活动分区决定动画状态
-          if (state?.tab !== "stats") window.StatsPage?.pause();
+          // 骨架晚到时用户可能已经打开了单条更新：按此刻的状态决定动画
+          if (state?.update) window.StatsPage?.pause();
         }
         if (tab === "update" && typeof window.initUpdatePage === "function") ready = await window.initUpdatePage();
         if (id !== mountId || !host.isConnected) return false;
@@ -298,7 +279,7 @@
           const date = parseDate(item.date);
           return `
             <li>
-              <a href="${esc(aboutUrl({ tab: "update", update: token(item) }))}">
+              <a href="${esc(aboutUrl({ tab: "activity", update: token(item) }))}">
                 <time>${esc(date ? `${date.m}-${date.d}` : "--")}</time>
                 <span>${esc(item.title || "未命名更新")}</span>
               </a>
@@ -311,20 +292,9 @@
    * 事件（委托在本次挂载的根节点上）
    * ============================================================= */
   function bind() {
-    const tablist = $("[data-about-tablist]");
-
     root.addEventListener("click", (event) => {
       const target = event.target instanceof Element ? event.target : null;
       if (!target) return;
-
-      const tab = target.closest('[role="tab"][data-about-tab]');
-      if (tab) {
-        // 点击当前分区：在详情中时回到列表，否则不产生新记录
-        const next = tab.dataset.aboutTab;
-        if (next === state.tab && state.update) closeUpdateDetail();
-        else go({ tab: next });
-        return;
-      }
 
       const retry = target.closest("[data-about-retry]");
       if (retry) {
@@ -334,27 +304,14 @@
         return;
       }
 
-      // 站内 About 链接（概览入口卡、最近变化等）：原地切换分区；修饰键保持默认行为
-      const link = target.closest('a[href^="index.html?page=about"]');
+      // 站内 About / 动态链接（概览入口卡、最近变化等）：原地切换；修饰键保持默认行为
+      const link = target.closest('a[href^="index.html?page=about"], a[href^="index.html?page=activity"]');
       if (link && !event.defaultPrevented && event.button === 0
         && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
         event.preventDefault();
         const params = new URLSearchParams(link.getAttribute("href").split("?")[1]);
-        go({ tab: params.get("tab") || "", update: params.get("update") || "" });
+        go({ tab: params.get("page") === "activity" ? "activity" : "overview", update: params.get("update") || "" });
       }
-    });
-
-    // 方向键 / Home / End 在标签间移动并切换（WAI-ARIA tabs 自动激活模式）
-    tablist.addEventListener("keydown", (event) => {
-      const tabs = $$("[data-about-tab]");
-      const index = tabs.indexOf(document.activeElement);
-      if (index < 0) return;
-      const map = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: tabs.length - 1 };
-      if (!(event.key in map)) return;
-      event.preventDefault();
-      const next = tabs[(map[event.key] + tabs.length) % tabs.length];
-      next.focus();
-      next.click();
     });
   }
 
@@ -362,10 +319,9 @@
     const next = document.querySelector("[data-about-root]");
     if (!next || next.dataset.aboutBound === "1") return;
 
-    // 骨架不完整（例如开发服务器截断了 html/about.html）时明确报错，而不是留下空白分区
-    const missing = TABS.filter((tab) => !next.querySelector(`[data-about-panel="${tab}"]`));
-    if (missing.length) {
-      console.error(`About 页面骨架不完整，缺少分区：${missing.join(", ")}。请检查 html/about.html 是否被完整加载。`);
+    // 骨架不完整（例如开发服务器截断了文件）时明确报错，而不是留下空白页面
+    if (!TABS.some((tab) => next.querySelector(`[data-about-panel="${tab}"]`))) {
+      console.error("About / 动态页骨架不完整：没有找到 [data-about-panel]。请检查 html/about.html、html/activity.html 是否被完整加载。");
       return;
     }
     next.dataset.aboutBound = "1";
@@ -381,5 +337,5 @@
   window.initAboutPage = initAboutPage;
   // getState：供 update.js 在异步详情落地前核对「当前仍是这条更新」
   const getState = () => (isMounted() && state ? { ...state } : null);
-  window.AboutPage = { isMounted, go, syncFromUrl, closeUpdateDetail, getState };
+  window.AboutPage = { isMounted, canShow, go, syncFromUrl, closeUpdateDetail, getState };
 })();

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>动态 · Yang181969</title>
+  <!-- 直接打开本文件时回到站点外壳；SPA 读取片段时不会执行这里的脚本 -->
+  <script>
+    if (/\/html\/activity\.html$/.test(window.location.pathname.replace(/\\/g, "/"))) {
+      window.location.replace("../index.html?page=activity");
+    }
+  </script>
+</head>
+<body>
+<!--
+  动态页（Activity）骨架：由 js/main.js 读取其中的 #main-content 并放入 index.html，js/about.js 负责挂载。
+  统计、更新不在这里复制标记：首次进入时分别取 html/stats.html 的 .stats-page 与 html/update.html 的 .update-page。
+  打开单条更新（?page=activity&update=…）时，根节点带 data-update-open，统计区隐藏、只显示详情。
+-->
+<main id="main-content">
+  <section class="about-page activity-page no-card" data-about-root aria-label="网页动态">
+    <section class="about-panel no-card" data-about-panel="activity">
+      <!-- 上：站点统计 -->
+      <div class="about-mount activity-stats" data-about-mount="stats" aria-busy="true">
+        <p class="about-mount-state">站点统计加载中…</p>
+      </div>
+      <!-- 下：更新时间线（详情在此与列表切换） -->
+      <div class="about-mount activity-updates" data-about-mount="update" data-update-host aria-busy="true">
+        <p class="about-mount-state">更新日志加载中…</p>
+      </div>
+    </section>
+  </section>
+</main>
+</body>
+</html>

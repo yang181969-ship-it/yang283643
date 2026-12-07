@@ -7,14 +7,14 @@
   <!-- 直接打开本文件时回到站点外壳；SPA 读取片段时不会执行这里的脚本 -->
   <script>
     if (/\/html\/about\.html$/.test(window.location.pathname.replace(/\\/g, "/"))) {
-      window.location.replace("../index.html?page=about&tab=overview");
+      window.location.replace("../index.html?page=about");
     }
   </script>
 </head>
 <body>
 <!--
-  About 页面骨架：由 js/main.js 读取其中的 #main-content 并放入 index.html，js/about.js 负责分区切换。
-  统计、更新分区不在这里复制标记：首次进入时分别取 html/stats.html 与 html/update.html 的原骨架挂载。
+  About 页面骨架（整个 yang181969.com 网站系列的介绍）：由 js/main.js 读取其中的 #main-content
+  并放入 index.html，js/about.js 负责概览数据。统计与更新日志在动态页 html/activity.html。
   必须保持完整文档结构，并且全文只出现一次 body 结束标签（原因见 html/life.html 顶部说明）。
 -->
 <main id="main-content">
@@ -24,26 +24,17 @@
     <header class="about-hero">
       <div class="about-hero__text">
         <p class="about-hero__eyebrow">About · 关于</p>
-        <h1 class="about-hero__title" id="about-title">关于这个小站 ✨</h1>
-        <p class="about-hero__lead">记录生活、兴趣、笔记与成长。</p>
-        <p class="about-hero__desc">也把喜欢的东西慢慢整理成自己的角落。</p>
+        <h1 class="about-hero__title" id="about-title">关于这个网站系列 ✨</h1>
+        <p class="about-hero__lead">一个主站，五个子站，记录我的数字人生。</p>
+        <p class="about-hero__desc">钱、知识、身体、生活和收藏，各自有一个安静的角落。</p>
       </div>
       <figure class="about-hero__art" aria-hidden="true">
         <img src="assets/portrait/half/half-10.webp" alt="" width="1254" height="1254" decoding="async">
       </figure>
     </header>
 
-    <!-- ============ 分区标签（三个分区共用，位于 Hero 下方，切换分区时位置不变） ============ -->
-    <nav class="about-tabs" aria-label="关于分区">
-      <div class="about-tabs__track" role="tablist" aria-label="关于分区" data-about-tablist>
-        <button type="button" role="tab" class="about-tab" id="about-tab-overview" aria-controls="about-panel-overview" aria-selected="true" data-about-tab="overview">概览</button>
-        <button type="button" role="tab" class="about-tab" id="about-tab-stats" aria-controls="about-panel-stats" aria-selected="false" tabindex="-1" data-about-tab="stats">统计</button>
-        <button type="button" role="tab" class="about-tab" id="about-tab-update" aria-controls="about-panel-update" aria-selected="false" tabindex="-1" data-about-tab="update">更新</button>
-      </div>
-    </nav>
-
     <!-- ============ 概览 Overview ============ -->
-    <section class="about-panel no-card" id="about-panel-overview" role="tabpanel" aria-labelledby="about-tab-overview" tabindex="-1" data-about-panel="overview">
+    <section class="about-panel no-card" id="about-panel-overview" data-about-panel="overview">
       <section class="about-layout no-card" aria-label="关于页面内容">
         <div class="about-main">
           <article class="card about-card about-card--intro">
@@ -52,14 +43,17 @@
               关于这个网站
             </h2>
             <p class="about-text">
-              yang181969.com 是我长期维护的个人空间，不只是一个展示页面：学过的东西、喜欢的作品和生活里的片段，都会一点点整理进来，让它慢慢变完整。
+              yang181969.com 是这个网站系列的主站，也是所有子站的统一入口。主站本身只保留署名、时间与各个入口；具体的内容分别放在独立的子站里，各自维护、各自演进。
             </p>
 
-            <h3 class="about-subtitle">网站定位</h3>
+            <h3 class="about-subtitle">网站系列</h3>
             <ul class="about-list about-list--sections">
-              <li><a href="index.html?page=notes"><strong>Notes 笔记</strong></a>：数学、物理与工具笔记，持续修订</li>
-              <li><a href="index.html?page=life"><strong>Life 生活</strong></a>：个人介绍、作品、收藏、足迹与日记</li>
-              <li><strong>About 关于</strong>：网站简介、站点统计与更新日志</li>
+              <li><a href="https://ledger.yang181969.com" rel="noopener"><strong>Ledger 记账</strong></a>：个人财务与日常收支</li>
+              <li><a href="https://blog.yang181969.com" rel="noopener"><strong>Blog 笔记</strong></a>：数学、物理与工具笔记，持续修订</li>
+              <li><strong>Health 健康</strong>：身体数据与健康记录（筹备中）</li>
+              <li><strong>Life 生活</strong>：日记、足迹与生活片段（筹备中）</li>
+              <li><strong>Shelf 收藏</strong>：书影音与各类收藏（筹备中）</li>
+              <li><a href="index.html?page=activity"><strong>Activity 动态</strong></a>：站点统计与更新日志</li>
             </ul>
 
             <h3 class="about-subtitle">长期愿景</h3>
@@ -81,7 +75,7 @@
               <div class="about-entry__body" data-about-slot="stats">
                 <p class="about-entry__empty">数据加载中…</p>
               </div>
-              <a class="about-entry__link" href="index.html?page=about&amp;tab=stats">查看完整统计<span aria-hidden="true"> →</span></a>
+              <a class="about-entry__link" href="index.html?page=activity">查看完整统计<span aria-hidden="true"> →</span></a>
             </article>
 
             <article class="card about-card about-entry" aria-labelledby="about-entry-update-title">
@@ -92,7 +86,7 @@
               <div class="about-entry__body" data-about-slot="update">
                 <p class="about-entry__empty">数据加载中…</p>
               </div>
-              <a class="about-entry__link" href="index.html?page=about&amp;tab=update">查看全部更新<span aria-hidden="true"> →</span></a>
+              <a class="about-entry__link" href="index.html?page=activity">查看全部更新<span aria-hidden="true"> →</span></a>
             </article>
           </div>
 
@@ -104,7 +98,7 @@
             <dl class="about-facts">
               <div>
                 <dt>前端</dt>
-                <dd>HTML、SCSS（Sass 编译）与原生 JavaScript，不依赖前端框架；页面切换基于 History API 的单页路由。</dd>
+                <dd>HTML、SCSS（Sass 编译）与原生 JavaScript，不依赖前端框架；主站页面切换基于 History API 的单页路由，各子站独立部署在各自的子域名上。</dd>
               </div>
               <div>
                 <dt>内容</dt>
@@ -185,20 +179,6 @@
           </article>
         </aside>
       </section>
-    </section>
-
-    <!-- ============ 统计 Stats：挂载 html/stats.html 的 .stats-page ============ -->
-    <section class="about-panel about-panel--wide no-card" id="about-panel-stats" role="tabpanel" aria-labelledby="about-tab-stats" tabindex="-1" data-about-panel="stats" hidden>
-      <div class="about-mount" data-about-mount="stats" aria-busy="true">
-        <p class="about-mount-state">站点统计加载中…</p>
-      </div>
-    </section>
-
-    <!-- ============ 更新 Update：挂载 html/update.html 的 .update-page，详情在此与列表切换 ============ -->
-    <section class="about-panel no-card" id="about-panel-update" role="tabpanel" aria-labelledby="about-tab-update" tabindex="-1" data-about-panel="update" hidden>
-      <div class="about-mount" data-about-mount="update" data-update-host aria-busy="true">
-        <p class="about-mount-state">更新日志加载中…</p>
-      </div>
     </section>
   </section>
 

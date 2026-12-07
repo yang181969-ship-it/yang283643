@@ -13,7 +13,7 @@
  *
  * 详情视图:
  *   挂载在 About · 更新分区内,与列表互相切换(不再替换 #main-content)
- *   地址 ?page=about&tab=update&update=<标识> 由 js/about.js 维护
+ *   地址 ?page=activity&update=<标识> 由 js/about.js 维护
  *   只在用户点详情按钮或卡片时才 fetch 单个 md
  * ============================================================= */
 
@@ -323,9 +323,9 @@ function canCommitUpdateDetail(host, token, request) {
   if (request !== updateDetailRequest || !host.isConnected) return false;
   if (host.closest('[hidden]')) return false;
   if (window.AboutPage?.isMounted()) {
-    if (document.documentElement.dataset.page !== 'about') return false;
+    if (document.documentElement.dataset.page !== 'activity') return false;
     const about = window.AboutPage.getState?.();
-    if (!about || about.tab !== 'update' || about.update !== token) return false;
+    if (!about || about.tab !== 'activity' || about.update !== token) return false;
   }
   return true;
 }
@@ -542,7 +542,7 @@ async function openUpdateDetail(tokenOrFile, options = {}) {
 // 列表卡片 → 详情：在 About 内由 AboutPage 写地址（可分享、可后退），否则直接切换视图
 function requestUpdateDetail(item) {
   const token = getUpdateRouteToken(item);
-  if (window.AboutPage?.isMounted()) window.AboutPage.go({ tab: 'update', update: token });
+  if (window.AboutPage?.isMounted()) window.AboutPage.go({ tab: 'activity', update: token });
   else renderUpdateDetailView(item);
 }
 
