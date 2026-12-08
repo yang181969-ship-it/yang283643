@@ -97,6 +97,10 @@ function cool(c, k) {
 const L = rgbToOklab(c);
 return oklabToRgb([L[0], L[1] - k * 0.2, L[2] - k]);
 }
+function tint(c, hue, t) {
+const A = rgbToOklab(c), B = rgbToOklab(hue);
+return oklabToRgb([A[0], lerp(A[1], B[1], t), lerp(A[2], B[2], t)]);
+}
 function rgba(c, alpha = 1) {
 return `rgba(${Math.round(c[0] * 255)},${Math.round(c[1] * 255)},${Math.round(c[2] * 255)},${alpha})`;
 }
@@ -357,6 +361,8 @@ return sum / norm;
 }
 let snowSink = null;
 function setSnowSink(sink) { snowSink = sink; }
+let foliageSink = null;
+function setFoliageSink(sink) { foliageSink = sink; }
 function poly(path, pts) {
 if (pts.length < 6) return;
 let area = 0;
@@ -466,30 +472,60 @@ pts.push(cx + Math.cos(a) * rx * r, cy + Math.sin(a) * ry * r);
 poly(path, pts);
 }
 /* ---------- 前景大松树（参考图左右两侧那种枝条分层、针叶成簇下垂的剪影） ---------- */
-function* bigPine(path, x, baseY, height, rng, reach) {
+function* bigPine(path, x, baseY, height, rng, reach, opts = {}) {
 const top = baseY - height;
-const tw = Math.max(2, height * 0.012);
-poly(path, [x - tw, baseY + 4, x - tw * 0.25, top + height * 0.04, x + tw * 0.25, top + height * 0.04, x + tw, baseY + 4]);
-let y = baseY - height * rng.range(0.24, 0.32);
+const tw = Math.max(opts.minTrunk || 2, height * 0.0095);
+const bark = foliageSink ? foliageSink.bark : path;
+const [clearLo, clearHi] = opts.clear || [0.24, 0.32];
+const spacing = opts.spacing || 1;
+const firstY = baseY - height * rng.range(clearLo, clearHi);
+trunk(bark, x, baseY, top + height * 0.04, tw, rng);
+let y = firstY;
 let lastSide = 1;
 while (y > top + height * 0.06) {
 const t = (baseY - y) / height;                 // 0 树根 → 1 树梢
 const maxL = reach * (1 - t) ** 0.75 + reach * 0.06;
-const both = rng.chance(0.78);
+const both = rng.chance(0.7);
 const sides = both ? [-1, 1] : [(lastSide = -lastSide)];
 for (const side of sides) {
 const L = maxL * (rng.chance(0.2) ? rng.range(0.3, 0.55) : rng.range(0.65, 1.08));
 branch(path, x, y + rng.range(-2, 2), side, L, height, rng);
 }
-y -= height * (0.016 + 0.018 * (1 - t)) * rng.range(0.7, 1.3) * (rng.chance(0.12) ? 2.2 : 1);
+y -= height * (0.016 + 0.018 * (1 - t)) * spacing * 1.3 * rng.range(0.75, 1.3) * (rng.chance(0.18) ? 1.9 : 1);
 yield;
 }
-for (let k = 0; k < 5; k++) {
+const tipLayers = opts.tipLayers ?? 5;
+for (let k = 0; k < tipLayers; k++) {
 const yy = top + height * (0.012 + 0.011 * k);
 const L = reach * (0.035 + 0.02 * k);
 for (const side of [-1, 1]) branch(path, x, yy, side, L, height, rng);
 }
 poly(path, [x, top - height * 0.012, x + tw * 0.5, top + height * 0.03, x - tw * 0.5, top + height * 0.03]);
+}
+function trunk(path, x, baseY, topY, tw, rng) {
+const n = 16;
+const ph = rng.next() * TAU, bendAmt = tw * rng.range(0.3, 0.9);
+const left = [], right = [], lit = [];
+const litSide = foliageSink ? foliageSink.litSide || 1 : 1;
+for (let i = 0; i <= n; i++) {
+const t = i / n;
+const y = baseY + 4 + (topY - baseY - 4) * t;
+const cx = x + Math.sin(t * 5.2 + ph) * bendAmt * t;
+const flare = 1 + 0.55 * (1 - Math.min(1, t / 0.035)) ** 2;
+const half = tw * (1 - 0.78 * t) * flare;
+left.push(cx - half, y);
+right.push(cx + half, y);
+lit.push(cx + litSide * half * 0.35, y, cx + litSide * half * 0.98, y);
+}
+const pts = [...left];
+for (let i = right.length - 2; i >= 0; i -= 2) pts.push(right[i], right[i + 1]);
+poly(path, pts);
+if (foliageSink && foliageSink.barkLit) {
+const strip = [];
+for (let i = 0; i < lit.length; i += 4) strip.push(lit[i], lit[i + 1]);
+for (let i = lit.length - 4; i >= 0; i -= 4) strip.push(lit[i + 2], lit[i + 3]);
+poly(foliageSink.barkLit, strip);
+}
 }
 function branch(path, x0, y0, side, L, treeH, rng) {
 const rise = L * rng.range(0.0, 0.12);
@@ -497,33 +533,63 @@ const sag = L * rng.range(0.12, 0.34);
 const at = (s) => [x0 + side * L * s, y0 - rise * Math.sin(s * Math.PI * 0.6) + sag * s ** 2.2];
 const w = Math.max(0.8, L * 0.014);
 const [tx, ty] = at(1);
-poly(path, [x0, y0 - w, (x0 + tx) / 2, at(0.5)[1] - w * 0.6, tx, ty, (x0 + tx) / 2, at(0.5)[1] + w * 0.6, x0, y0 + w]);
-const n = 3 + Math.floor(L / 22);
+poly(foliageSink ? foliageSink.bark : path,
+[x0, y0 - w, (x0 + tx) / 2, at(0.5)[1] - w * 0.6, tx, ty, (x0 + tx) / 2, at(0.5)[1] + w * 0.6, x0, y0 + w]);
+const n = 2 + Math.floor(L / 30);
 for (let i = 0; i < n; i++) {
 const s = 0.15 + 0.85 * ((i + rng.range(0, 0.6)) / n);
 const [cx, cy] = at(Math.min(1, s));
 const rx = L * (0.26 - 0.1 * s) + 3;
 const ry = rx * rng.range(0.42, 0.6) + treeH * 0.004;
-pad(path, cx + rng.range(-2, 2), cy + rng.range(-0.7, 0.5) * ry, rx * rng.range(0.8, 1.1), ry * rng.range(0.75, 1.25), side, rng);
+pad(path, cx + rng.range(-2, 2), cy + rng.range(-0.7, 0.5) * ry, rx * rng.range(0.8, 1.1), ry * rng.range(0.75, 1.25), side, rng,
+s < 0.3 ? 0.5 : 1);
 }
-pad(path, tx + side * 2, ty, L * 0.07 + 2, (L * 0.07 + 2) * 0.45, side, rng);
+pad(path, tx + side * 2, ty, L * 0.07 + 2, (L * 0.07 + 2) * 0.45, side, rng, 1);
 }
-function pad(path, cx, cy, rx, ry, side, rng) {
-const n = 28 + Math.floor(rx / 4) * 2;
+function pad(path, cx, cy, rx, ry, side, rng, litAmt = 1) {
+const n = 30 + Math.floor(rx / 3) * 2;
+const ph1 = rng.next() * TAU, ph2 = rng.next() * TAU;
+const tilt = rng.range(-0.12, 0.12) * ry;
 const pts = [];
+const sag = (dx) => (dx * side > 0 ? 0.25 * ry * (dx / rx) * side : 0);   // 外端被重量压弯
 for (let k = 0; k < n; k++) {
-const a = (k / n) * TAU;
-const sa = Math.sin(a);
+const tip = k % 2 === 0;
+const a = ((k + (tip ? rng.range(-0.4, 0.4) : 0)) / n) * TAU;
+const sa = Math.sin(a), ca = Math.cos(a);
 const lower = sa > 0;
-const spike = k % 2 === 0
-? (lower ? rng.range(1.15, 1.6) : rng.range(1.0, 1.18))
-: rng.range(0.72, 0.86);
-const r = lower ? ry * (1 + 0.25 * sa) : ry * 0.75;
-const tip = Math.cos(a) * side > 0 ? 0.25 * ry * Math.cos(a) * side : 0;
-pts.push(cx + Math.cos(a) * rx * (k % 2 === 0 ? 1.02 : 0.94), cy + sa * r * spike + tip);
+const wob = 1 + 0.1 * Math.sin(2 * a + ph1) + 0.06 * Math.sin(5 * a + ph2);
+let r;
+if (lower) {
+const len = tip ? (rng.chance(0.14) ? rng.range(1.45, 1.9) : rng.range(1.05, 1.45)) : rng.range(0.66, 0.84);
+r = ry * (1 + 0.25 * sa) * len;
+} else {
+r = ry * 0.75 * (tip ? rng.range(1.0, 1.22) : rng.range(0.78, 0.9));
+}
+const dx = ca * rx * wob * (tip ? 1.03 : 0.93);
+const hang = lower && tip ? ry * 0.22 * Math.abs(ca) : 0;
+pts.push(cx + dx, cy + sa * r * wob + sag(dx) + hang + tilt * ca);
 }
 poly(path, pts);
+if (foliageSink && foliageSink.lit && rx > 3.5) padLit(pts, n, cx, cy, rx, ry, rng, litAmt, sag, tilt);
 if (snowSink && rx > 3.5) padSnow(cx, cy, rx, ry, side);
+}
+function padLit(pts, n, cx, cy, rx, ry, rng, litAmt, sag, tilt) {
+const out = [];
+const pull = 0.12;
+for (let k = Math.floor(n / 2); k <= n; k++) {
+const i = (k % n) * 2;
+out.push(pts[i] + (cx - pts[i]) * pull, pts[i + 1] + (cy - pts[i + 1]) * pull + 0.4);
+}
+const m = 7 + Math.floor(rx / 4);
+const base = ry * (-0.42 + 0.22 * litAmt * rng.range(0.5, 1.1));
+for (let j = 0; j <= m; j++) {
+const f = 1 - (2 * j) / m;                        // +1 右端 → -1 左端
+const dx = f * rx * 0.8;
+const edge = 1 - Math.abs(f) ** 2;                 // 两端收薄
+const spike = j % 2 ? ry * rng.range(0.1, 0.32) * litAmt : 0;
+out.push(cx + dx, cy + (base + spike) * edge - ry * 0.36 * (1 - edge) + sag(dx) + tilt * f);
+}
+poly(foliageSink.lit, out);
 }
 function padSnow(cx, cy, rx, ry, side) {
 const n = 14;
@@ -554,6 +620,47 @@ path.moveTo(x - width, baseY);
 path.quadraticCurveTo(midX - width * 0.4, midY, tipX, tipY);
 path.quadraticCurveTo(midX + width * 0.4, midY, x + width, baseY);
 path.closePath();
+}
+function tuft(path, x, baseY, height, rng, opts = {}) {
+const count = opts.count || rng.int(4, 9);
+const spread = opts.spread ?? 0.9;
+const lean = opts.lean || 0;
+const wRatio = opts.width || 0.032;
+const foot = height * 0.06;
+for (let j = 0; j < count; j++) {
+const f = count > 1 ? (j / (count - 1)) * 2 - 1 : 0;      // -1 左 → +1 右
+const hB = height * (1 - 0.45 * Math.abs(f)) * rng.range(0.55, 1.05);
+const tilt = lean + f * spread * 0.5 + rng.range(-0.12, 0.12);
+const bend = tilt * (0.5 + 0.7 * hB / height);
+curvedBlade(path, x + f * foot + rng.range(-1, 1), baseY, hB, tilt, bend, Math.max(0.55, hB * wRatio));
+}
+}
+function curvedBlade(path, x, baseY, h, tilt, bend, width) {
+const tipX = x + (tilt + bend * 0.6) * h;
+const tipY = baseY - h * (1 - 0.35 * Math.min(1, Math.abs(bend)));
+const cX = x + tilt * h * 0.55, cY = baseY - h * 0.75;
+path.moveTo(x - width, baseY);
+path.quadraticCurveTo(cX - width * 0.5, cY, tipX, tipY);
+path.quadraticCurveTo(cX + width * 0.5, cY, x + width, baseY);
+path.closePath();
+}
+function stone(path, lit, cx, baseY, rx, ry, rng) {
+const n = 14;
+const pts = [];
+const ph = rng.next() * TAU;
+for (let k = 0; k < n; k++) {
+const a = Math.PI + (k / (n - 1)) * Math.PI;      // 只画上半圆，底边埋在土里
+const r = 1 + 0.12 * Math.sin(a * 3 + ph) + rng.range(-0.05, 0.05);
+pts.push(cx + Math.cos(a) * rx * r, baseY + Math.sin(a) * ry * r);
+}
+pts.push(cx + rx * 0.9, baseY + ry * 0.25, cx - rx * 0.9, baseY + ry * 0.25);
+poly(path, pts);
+if (lit) {
+const top = [];
+for (let k = 2; k < n - 2; k++) top.push(pts[k * 2], pts[k * 2 + 1] + 0.5);
+top.push(cx + rx * 0.35, baseY - ry * 0.45, cx - rx * 0.45, baseY - ry * 0.5);
+poly(lit, top);
+}
 }
 /* =============================================================
 * 世界参数（高度、宽度都以 u 计，高度指高出对岸湖岸线的部分）
@@ -858,14 +965,28 @@ strip.rect(-10, shoreY - u * 0.0015, w + 20, Math.max(1, u * 0.002));
 return { land, forest, crowns, trunks, fruits, rail, railY, laneGap, strip };
 }
 /* ---------- 前景：近岸坡地、草、大松树 ---------- */
+const WIND = 0.12;   // 草叶整体略向右倒（同一阵风），草地才显得统一
 function* buildForeground(view, seed) {
 const { u, h, w, a, shoreY } = view;
 const rng = createRng(seed);
 const ground = new Path2D();
 const grass = new Path2D();
+const grassBack = new Path2D();
+const grassLit = new Path2D();
+const grassMid = new Path2D();
+const grassDeep = new Path2D();
+const stones = new Path2D();
+const stonesLit = new Path2D();
 const trees = new Path2D();
+const treesLit = new Path2D();
+const bark = new Path2D();
+const barkLit = new Path2D();
 const backTrees = new Path2D();
+const backLit = new Path2D();
+const backBark = new Path2D();
+const backBarkLit = new Path2D();
 const reeds = new Path2D();
+const grng = createRng(seed + 271);
 const treeSnow = new Path2D();
 const backSnow = new Path2D();
 const snowSpots = [];
@@ -906,17 +1027,25 @@ const cx = tops[k], cy = tops[k + 1] + u * rng.range(0.004, 0.02);
 const m = rng.int(6, 12);
 for (let j = 0; j < m; j++) {
 const hB = u * rng.range(0.018, 0.05);
-blade(reeds, cx + rng.range(-1, 1) * u * 0.02, cy + rng.range(0, 4), hB, rng.range(-0.3, 0.3) - side * 0.08, Math.max(0.6, hB * 0.045));
+blade(reeds, cx + rng.range(-1, 1) * u * 0.02, cy + rng.range(0, 4), hB, rng.range(-0.3, 0.3) - side * 0.08, Math.max(0.5, hB * 0.03));
 }
 }
+const yAt = (x) => {
 for (let k = 0; k < tops.length - 2; k += 2) {
-const x = tops[k], y = tops[k + 1];
-const t = k / tops.length;
-const count = rng.int(1, 3);
-for (let c = 0; c < count; c++) {
-const hB = u * rng.range(0.012, 0.05) * (1 - t * 0.6);
-blade(grass, x + rng.range(-4, 4), y + 3, hB, rng.range(-0.35, 0.35), Math.max(0.8, hB * 0.07));
+const x0 = tops[k], x1 = tops[k + 2];
+if ((x - x0) * (x - x1) <= 0 && x0 !== x1) return lerp(tops[k + 1], tops[k + 3], (x - x0) / (x1 - x0));
 }
+return tops[tops.length - 1];
+};
+const tipX = tops[tops.length - 2];
+const lo = side < 0 ? -8 : tipX, hi = side < 0 ? tipX : w + 8;
+for (let x = lo; x < hi; x += u * grng.range(0.003, 0.008)) {
+const t = side < 0 ? x / reach : (w - x) / reach;        // 0 画面边缘 → 1 坡脚
+const y = yAt(x);
+const hB = u * grng.range(0.016, 0.045) * (1 - t * 0.45);
+const lean = WIND + grng.range(-0.25, 0.25);
+tuft(grassBack, x + grng.range(-3, 3), y + 3, hB * grng.range(0.8, 1.2), grng, { lean });
+tuft(grass, x + grng.range(-3, 3), y + 4, hB * grng.range(0.5, 0.85), grng, { lean });
 }
 return tops;
 };
@@ -950,9 +1079,14 @@ const trng = createRng(seed + 333 * (idx + 1));
 const scale = lerp(0.86, 1, smoothstep(0.6, 1, a));
 const wide = lerp(1.45, 1, smoothstep(0.6, 1.2, a));
 const back = p.h < 0.8;
+const litSide = p.a === 'left' ? 1 : -1;   // 朝湖面开阔的一侧受光
 setSnowSink(back ? { path: backSnow } : { path: treeSnow, spots: snowSpots });
+setFoliageSink(back
+? { lit: backLit, bark: backBark, barkLit: backBarkLit, litSide }
+: { lit: treesLit, bark, barkLit, litSide });
 yield* bigPine(back ? backTrees : trees, x, baseY, p.h * h * scale, trng, p.reach * u * wide);
 setSnowSink(null);
+setFoliageSink(null);
 }
 for (const side of portraitMode ? [] : [-1, 1]) {
 const tops = side < 0 ? leftTops : rightTops;
@@ -960,24 +1094,89 @@ const cfg = side < 0 ? WORLD.banks.left : WORLD.banks.right;
 for (let k = 0; k < cfg.smalls; k++) {
 const x = side < 0 ? rng.range(0.1, 0.42) * u : w - rng.range(0.18, 0.28) * u;
 const y = topAt(tops, x) + 4;
+const hT = u * rng.range(0.05, side < 0 ? 0.16 : 0.1);
 setSnowSink({ path: backSnow });
-conifer(backTrees, x, y, u * rng.range(0.05, side < 0 ? 0.16 : 0.1), rng);
+setFoliageSink({ lit: backLit, bark: backBark, barkLit: backBarkLit, litSide: -side });
+yield* bigPine(backTrees, x, y, hT, createRng(seed + 911 * (k + 1) + (side < 0 ? 0 : 50)), hT * 0.24,
+{ clear: [0.03, 0.07], spacing: 1.3, tipLayers: 3, minTrunk: 0.8 });
 setSnowSink(null);
-yield;
+setFoliageSink(null);
 }
 }
 yield;
-for (let x = -6; x < w + 6; x += rng.range(3, 9)) {
+const footL = portraitMode ? -Infinity : leftTops[leftTops.length - 2] - u * 0.02;
+const footR = portraitMode ? Infinity : rightTops[rightTops.length - 2] + u * 0.02;
+for (let x = -6; x < w + 6; x += u * grng.range(0.004, 0.009)) {
+if (x < footL || x > footR) continue;      // 坡地下面看不见近岸上缘
 const side = view.sideMask(x, 0.12, 0.4);
-if (!rng.chance(0.25 + 0.75 * side)) continue;
-const hB = u * rng.range(0.008, 0.03 + 0.05 * side);
-blade(grass, x, stripY(x) + 3, hB, rng.range(-0.4, 0.4), Math.max(0.8, hB * 0.08));
+if (!grng.chance(0.35 + 0.65 * side)) continue;
+const hB = u * grng.range(0.008, 0.022 + 0.035 * side);
+const lean = grng.range(-0.3, 0.3);
+if (grng.chance(0.5)) tuft(grassBack, x + grng.range(-4, 4), stripY(x) + 2, hB * grng.range(0.9, 1.3), grng, { lean });
+tuft(grass, x, stripY(x) + 3, hB, grng, { lean, count: grng.int(3, 7) });
+}
+{
+const along = (tops, x) => {
+if (!tops) return Infinity;
+for (let k = 0; k < tops.length - 2; k += 2) {
+const x0 = tops[k], x1 = tops[k + 2];
+if ((x - x0) * (x - x1) <= 0 && x0 !== x1) return lerp(tops[k + 1], tops[k + 3], (x - x0) / (x1 - x0));
+}
+return Infinity;
+};
+const surface = (x) => Math.min(stripY(x), along(leftTops, x), along(rightTops, x));
+const density = (x) => (x < footL || x > footR ? 1 : 0.2 + 0.8 * view.sideMask(x, 0.12, 0.4));
+let d = u * 0.012;
+while (d < h - shoreY) {
+for (let x = -8; x < w + 8; x += u * grng.range(0.004, 0.009)) {
+const dens = density(x);
+if (!grng.chance(dens)) continue;
+const y = surface(x) + d + grng.range(-0.4, 0.4) * u * 0.008;
+if (y > h + u * 0.02) continue;
+const near = clamp((y - shoreY) / (h - shoreY));
+const hB = u * (0.009 + 0.026 * near) * grng.range(0.7, 1.25) * (0.6 + 0.4 * dens);
+const r = grng.next();
+tuft(r < 0.4 ? grassLit : r < 0.72 ? grassMid : grassDeep, x, y, hB, grng,
+{ lean: WIND + grng.range(-0.22, 0.22), count: grng.int(3, 6), spread: 0.7 });
+}
+d += u * (0.009 + 0.014 * clamp(d / (h - shoreY)));
+yield;
+}
+}
+{
+const place = (x, size) => {
+const y = stripY(x) + u * 0.004;
+const rx = u * size * grng.range(0.8, 1.2);
+stone(stones, stonesLit, x, y, rx, rx * grng.range(0.45, 0.65), grng);
+};
+const feet = portraitMode ? [0.12 * w, 0.88 * w]
+: [leftTops[leftTops.length - 2], rightTops[rightTops.length - 2]];
+for (const fx of feet) {
+const dir = fx < w / 2 ? 1 : -1;
+const n = grng.int(3, 5);
+for (let k = 0; k < n; k++) place(fx + dir * u * grng.range(-0.015, 0.07), grng.range(0.009, 0.022));
+}
+for (let k = 0; k < 10; k++) {
+const x = grng.next() * w;
+if (view.sideMask(x, 0.2, 0.36) < 0.5 || x < footL || x > footR) continue;
+place(x, grng.range(0.006, 0.013));
+}
 }
 yield;
 const snowCap = buildSnowCap(view, stripY, leftTops, rightTops, seed);
-return { ground, grass, trees, backTrees, reeds, snowCap, treeSnow, backSnow, snowSpots };
+const rim = buildEdgeBand(view, stripY, leftTops, rightTops, seed + 9, 0.003, 0.008);
+const sheen = [];
+for (let k = 1; k <= 9; k++) sheen.push(buildEdgeBand(view, stripY, leftTops, rightTops, seed + 40, 0.016 * k, 0.006 * k));
+return {
+ground, grass, grassBack, grassLit, grassMid, grassDeep, rim, sheen, stones, stonesLit,
+trees, treesLit, bark, barkLit, backTrees, backLit, backBark, backBarkLit,
+reeds, snowCap, treeSnow, backSnow, snowSpots,
+};
 }
 function buildSnowCap(view, stripY, leftTops, rightTops, seed) {
+return buildEdgeBand(view, stripY, leftTops, rightTops, seed + 515, 0.006, 0.012);
+}
+function buildEdgeBand(view, stripY, leftTops, rightTops, seed, th0, th1) {
 const { u, w } = view;
 const along = (tops, x) => {
 if (!tops) return Infinity;
@@ -990,7 +1189,7 @@ return Infinity;
 const top = [], bottom = [];
 for (let x = -12; x <= w + 12; x += Math.max(2, w / 600)) {
 const y = Math.min(stripY(x), along(leftTops, x), along(rightTops, x));
-const th = u * (0.006 + 0.012 * fbm1(x / u * 7, seed + 515, 3));
+const th = u * (th0 + th1 * fbm1(x / u * 7, seed, 3));
 top.push(x, y - 0.6);
 bottom.push(x, y + th);
 }
@@ -1652,24 +1851,67 @@ const mist = env.weather.mist;
 const fg = geo.foreground;
 const treeSnow = env.weather.treeSnow;
 const snowColor = mix(mix(p.snowShade, p.snowLit, 0.3), p.ground, 0.12);
-fc.fillStyle = rgba(mix(p.ground, p.haze, 0.16 + 0.22 * mist));
+const fol = foliageTones(p, env);
+const backHaze = 0.16 + 0.22 * mist;
+const back = (c) => mix(c, p.haze, backHaze);
+const litFill = (c, amt) => {
+const g = fc.createLinearGradient(0, 0, w, 0);
+const lx = clamp(env.lightX / w, -0.5, 1.5);
+const dim = mix(c, p.ground, 0.45);
+g.addColorStop(0, rgba(lx < 0.5 ? c : dim, amt));
+g.addColorStop(1, rgba(lx < 0.5 ? dim : c, amt));
+return g;
+};
+fc.fillStyle = rgba(back(fol.bark));
+fc.fill(fg.backBark);
+fc.fillStyle = rgba(back(fol.barkLit));
+fc.fill(fg.backBarkLit);
+fc.fillStyle = rgba(back(p.ground));
 fc.fill(fg.backTrees);
+fc.fillStyle = litFill(back(fol.needleLit), 0.9);
+fc.fill(fg.backLit);
 if (treeSnow > 0.02) {
 fc.fillStyle = rgba(mix(snowColor, p.haze, 0.16), clamp(treeSnow * 1.3) * 0.85);
 fc.fill(fg.backSnow);
 }
-fc.fillStyle = rgba(mix(p.ground, p.haze, 0.08 + 0.1 * mist));
-fc.fill(geo.foreground.reeds);
-fc.fillStyle = rgba(p.ground);
-fc.fill(geo.foreground.ground);
+fc.fillStyle = rgba(mix(fol.grassBack, p.haze, 0.08 + 0.1 * mist));
+fc.fill(fg.reeds);
+fc.fillStyle = rgba(fol.grassBack);
+fc.fill(fg.grassBack);
+const soil = fc.createLinearGradient(0, shoreY, 0, h);
+soil.addColorStop(0, rgba(fol.groundTop));
+soil.addColorStop(1, rgba(fol.groundLow));
+fc.fillStyle = soil;
+fc.fill(fg.ground);
+fc.fillStyle = rgba(fol.grassLit, 0.035);
+for (const band of fg.sheen) fc.fill(band);
+fc.fillStyle = rgba(fol.grassLit, 0.85);
+fc.fill(fg.rim);
+fc.fillStyle = rgba(fol.groundLow, 0.75);
+fc.fill(fg.grassDeep);
+fc.fillStyle = rgba(fol.grassBack, 0.8);
+fc.fill(fg.grassMid);
+fc.fillStyle = rgba(fol.grassLit, 0.6);
+fc.fill(fg.grassLit);
+fc.fillStyle = rgba(fol.stone);
+fc.fill(fg.stones);
+fc.fillStyle = litFill(fol.stoneLit, 1);
+fc.fill(fg.stonesLit);
 const cover = env.weather.snowCover;
 if (cover > 0.02) {
 fc.fillStyle = rgba(snowColor, clamp(cover * 1.25) * 0.92);
-fc.fill(geo.foreground.snowCap);
-fc.fillStyle = rgba(p.ground);
+fc.fill(fg.snowCap);
 }
+fc.fillStyle = rgba(p.ground);
 fc.fill(fg.grass);
+fc.fillStyle = rgba(fol.bark);
+fc.fill(fg.bark);
+fc.fillStyle = rgba(fol.barkLit);
+fc.fill(fg.barkLit);
+fc.fillStyle = rgba(p.ground);
 fc.fill(fg.trees);
+fc.fillStyle = litFill(fol.needleLit, 1);
+fc.fill(fg.treesLit);
 if (treeSnow > 0.02) {
 fc.fillStyle = rgba(snowColor, clamp(treeSnow * 1.3) * 0.9);
 fc.fill(fg.treeSnow);
@@ -1680,6 +1922,29 @@ shadeBottom.addColorStop(0, rgba(p.ground, 0));
 shadeBottom.addColorStop(1, rgba(p.ground, 0.1));
 fc.fillStyle = shadeBottom;
 fc.fillRect(0, h * 0.72, w, h * 0.28);
+}
+const BARK_HUE = hex('#6e5444');
+const GRASS_HUE = hex('#6f9a4a');
+const STRAW_HUE = hex('#b09a58');
+const STONE_HUE = hex('#8c8a82');
+function foliageTones(p, env) {
+const L = clamp(p.lightAmt);
+const s = env.season || {};
+const needleLit = mix(mix(p.ground, p.forest, 0.55), p.light, 0.14 * L);
+const dry = clamp(0.75 * (s.autumn || 0) + 0.85 * (s.winter || 0));
+const grassLit = tint(mix(mix(p.ground, p.forest, 0.5), p.light, 0.12 * L), mix(GRASS_HUE, STRAW_HUE, dry), 0.4);
+const stone = tint(mix(p.ground, p.haze, 0.36), STONE_HUE, 0.5);
+return {
+needleLit,
+grassLit,
+grassBack: mix(p.ground, grassLit, 0.55),
+groundTop: mix(p.ground, grassLit, 0.22),
+groundLow: shade(p.ground, 0.84),
+bark: tint(shade(p.ground, 0.92), BARK_HUE, 0.3),
+barkLit: tint(mix(mix(p.ground, p.forest, 0.3), p.light, 0.08 * L), BARK_HUE, 0.4),
+stone,
+stoneLit: mix(stone, mix(p.haze, p.light, 0.5), 0.15 + 0.35 * L),
+};
 }
 function composeFrame(ctx, geo, env, scratch, dpr, frame) {
 const { view } = geo;
