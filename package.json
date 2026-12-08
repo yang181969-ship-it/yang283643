@@ -1,5 +1,5 @@
 {
-  "name": "my-website",
+  "name": "home",
   "version": "1.0.0",
   "description": "Yang181969 的个人网站",
   "private": true,
@@ -12,14 +12,13 @@
     "inline:critical": "node scripts/5-inline-critical.mjs",
     "postinline:critical": "node scripts/15-version-assets.mjs",
     "aggregate:updates": "node scripts/6-aggregate-updates.mjs",
-    "aggregate:stats": "node scripts/7-aggregate-stats.mjs",
     "optimize:portraits": "node scripts/4-optimize-portraits.mjs",
     "music:add": "node scripts/9-add-music.mjs",
     "music:sync": "node scripts/9-add-music.mjs --sync",
     "music:covers": "node scripts/10-generate-music-covers.mjs",
     "music:check": "node scripts/17-check-music.mjs",
     "music:test": "node --test scripts/17-check-music.test.mjs",
-    "build:all": "npm run music:check && npm run aggregate:updates && npm run aggregate:stats && npm run build && npm run build:critical && npm run inline:critical"
+    "build:all": "npm run music:check && npm run aggregate:updates && npm run build && npm run build:critical && npm run inline:critical"
   },
   "devDependencies": {
     "sass": "^1.77.0"

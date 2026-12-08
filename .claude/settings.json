@@ -1,7 +1,0 @@
-{
-  "permissions": {
-    "allow": [
-      "Bash(node --check c:/Users/xyy18/Desktop/my-website/js/main.js)"
-    ]
-  }
-}

@@ -10,9 +10,8 @@
 | `npm run build` | 编译并压缩完整样式到 `css/style.css` |
 | `npm run build:critical` | 编译首屏关键样式到 `css/critical.css` |
 | `npm run inline:critical` | 把 `css/critical.css` 内联到 `index.html` |
-| `npm run build:all` | 依次执行音乐授权检查、更新索引、站点统计、完整 CSS、critical CSS、critical 内联 |
+| `npm run build:all` | 依次执行音乐授权检查、更新索引、完整 CSS、critical CSS、critical 内联 |
 | `npm run aggregate:updates` | 扫描更新日志 Markdown,生成更新页索引数据 |
-| `npm run aggregate:stats` | 聚合月度统计快照和单点指标(统计页与 About 已删除,数据继续积累) |
 | `npm run music:check` | 音乐版权闸门:扫描所有会发布的文件中的音频/歌词,并检查歌单授权元数据;未获人工批准即失败(`build:all` 第一步) |
 | `npm run music:test` | `music:check` 的正反用例测试(临时 Git 仓库,不改动项目) |
 | `npm run music:add -- ...` | **已暂停**:曲库重新整理期间直接报错退出 |
@@ -249,25 +248,6 @@ npm run aggregate:updates
 
 新增或修改 `content/updates/` 里的日志后,重新运行一次这个命令即可刷新更新页索引。
 
-### 7-aggregate-stats.mjs
-
-命令:
-
-```bash
-npm run aggregate:stats
-```
-
-作用:
-
-- 读取 `data/notes-index.json`(及其指向的 `content/` 笔记)、`data/updates-index.json`、`data/playlist.json`。动漫 / 画廊已拆到子站,不再统计。
-- 写入 `data/stats.json`:月度快照 `snapshots`、数据中心 `dataCenter`、最近变化 `recentChanges`。统计页已于 2026-12 删除,这些数据继续按月积累,留给以后重构。
-- 写入 `data/site-meta.json`:内容总数、建站日等单点指标。原来由 About 概览的「站点统计」卡读取,About 已于 2026-12 删除,目前没有页面读取,留给以后的统计页。
-- 统计口径：内容总数(`totalContent`、快照 `total`、数据中心「总览 → 内容构成」)= 笔记；更新日志是网站自身的记录，不算内容，单独记在 `totals.updates` 和快照的 `updates`；音乐也不算内容，只在 `totals.music` 和「资源 → 音乐」中统计。其他月份的快照原样保留(2026-10 之前的快照带有当时的 `anime` / `gallery` 分项与 `total`)，内容构成总数与内容总数不一致时脚本会报错退出。
-- 音乐总数、艺术家总数和 Top 8 歌手直接根据 `data/playlist.json` 聚合；联合艺人名称不会被擅自拆分。
-- 同一个月份重复运行时会覆盖当月快照,不会重复追加。
-
-通常需要先运行 `npm run aggregate:updates`,再运行这个脚本；也可以直接用 `npm run build:all` 一并刷新。统计聚合只读取本地数据，不依赖在线接口。
-
 ## 数据文件
 
 ### updates-index.json
@@ -280,26 +260,6 @@ npm run aggregate:stats
 npm run aggregate:updates
 ```
 
-### stats.json
-
-这是 `7-aggregate-stats.mjs` 生成的统计数据(`snapshots`、`dataCenter`、`recentChanges`)。统计页删除后暂时没有页面读取它,每月 1 日由 GitHub Actions 继续追加快照。
-
-这个文件通常不手写维护。需要刷新时重新运行:
-
-```bash
-npm run aggregate:stats
-```
-
-### site-meta.json
-
-这是 `7-aggregate-stats.mjs` 生成的站点单点指标数据(`siteBirthday`、`totalContent`、`totals` 等)。About 页删除后暂时没有页面读取。
-
-这个文件通常不手写维护。需要刷新时重新运行:
-
-```bash
-npm run aggregate:stats
-```
-
 ## 常见工作流
 
 ### 新增更新日志
@@ -309,15 +269,6 @@ npm run aggregate:stats
 3. 如需精确控制列表展示,补充 `@summary`、`@tags`、`@primary`。
 4. 运行 `npm run aggregate:updates`。
 5. 检查 `data/updates-index.json` 和更新页展示。
-
-### 刷新站点统计数据
-
-```bash
-npm run aggregate:updates
-npm run aggregate:stats
-```
-
-然后检查 `data/stats.json` 和 `data/site-meta.json`。如果只改了笔记或音乐统计来源,可以只运行 `npm run aggregate:stats`。
 
 ### 新增主页音乐
 
@@ -342,6 +293,7 @@ npm run music:covers
 - 动态页(`?page=activity`)的更新区直接挂载 `html/update.html` 的原骨架,改这个片段的结构即可,不要在 `html/activity.html` 里复制。
 - 更新区读取 `data/updates-index.json`(`npm run aggregate:updates` 生成)。
 - 站点统计分区(`html/stats.html`、`js/stats.js`、`_stats.scss`)已于 2026-12 删除,等待重构,可从 Git 历史恢复。
+- 统计数据流水线(`7-aggregate-stats.mjs`、`npm run aggregate:stats`、`data/stats.json`、`data/site-meta.json`、`data/notes-index.json` 与 `content/` 下的笔记副本、每月快照的 GitHub Action)也已删除;笔记以 Blog 子站为准,重建统计时从各子站取数据。
 - 本地预览:`python scripts/phase1-preview.py`(支持音频字节范围请求的静态服务器)。
 
 ### 重新构建样式与首屏 CSS
@@ -350,4 +302,4 @@ npm run music:covers
 npm run build:all
 ```
 
-这会先刷新 `data/updates-index.json`、`data/stats.json` 和 `data/site-meta.json`,再构建完整样式和首屏 CSS。已有 HTML 内联样式会同步刷新，不生成 `.bak` 文件。
+这会先刷新 `data/updates-index.json`,再构建完整样式和首屏 CSS。已有 HTML 内联样式会同步刷新，不生成 `.bak` 文件。
