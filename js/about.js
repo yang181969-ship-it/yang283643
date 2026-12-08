@@ -3,10 +3,10 @@
  *
  * 状态全部来自 URL，由 main.js 的 _aboutUrl / _aboutParamsFromUrl 解析：
  *   overview  ?page=about                   html/about.html：整个网站系列的介绍、技术说明与声明
- *   activity  ?page=activity[&update=…]     html/activity.html：上方站点统计 + 下方更新时间线
+ *   activity  ?page=activity[&update=…]     html/activity.html：更新时间线
  *   update=…  单条更新详情（在更新区内与列表切换，标识即 content/updates/<标识>.md）
- * 统计、更新不在 activity.html 里复制标记：首次进入时分别取 html/stats.html 与 html/update.html
- * 的原骨架挂载，交给 js/stats.js、js/update.js。
+ * 更新时间线不在 activity.html 里复制标记：首次进入时取 html/update.html 的原骨架挂载，交给 js/update.js。
+ * （站点统计分区已于 2026-12 删除，等待重构。）
  *
  * 生命周期：main.js 每次把骨架放进 #main-content 后调用 initAboutPage()。
  * 所有监听都绑定在本次挂载的 DOM 上（委托），离开页面随 DOM 一起销毁，不会叠加。
@@ -18,10 +18,9 @@
 
   const TABS = ["overview", "activity"];
   const SOURCES = {
-    stats: { file: "html/stats.html", selector: ".stats-page" },
     update: { file: "html/update.html", selector: ".update-page" },
   };
-  const SOURCE_NAMES = { stats: "站点统计", update: "更新日志" };
+  const SOURCE_NAMES = { update: "更新日志" };
 
   /* ---------- 挂载状态 ---------- */
   let root = null;
@@ -106,16 +105,11 @@
       return;
     }
 
-    // 动态页：统计在上、更新在下，两块同时挂载；打开单条更新时只显示详情
+    // 动态页：更新时间线；打开单条更新时在同一区域显示详情
     const detail = Boolean(next.update);
     root.toggleAttribute("data-update-open", detail);
     if (prev && prev.update && !detail) closeUpdateOverlays();
 
-    mountPanel("stats").then((ok) => {
-      if (!ok || !isMounted()) return;
-      if (state.update) window.StatsPage?.pause();
-      else window.StatsPage?.resume();
-    });
     mountPanel("update").then((ok) => {
       if (!ok || !isMounted() || state.tab !== "activity") return;
       // 以完成时的最新状态为准（等待期间可能已切换详情或返回列表）
@@ -133,7 +127,7 @@
   }
 
   /* =============================================================
-   * 统计 / 更新分区：按需取原页面骨架挂载（单一实现，不复制标记）
+   * 更新分区：按需取原页面骨架挂载（不复制标记）
    * ============================================================= */
   const fragments = new Map(); // file → Promise<HTML>，跨挂载复用
 
@@ -171,11 +165,6 @@
         if (id !== mountId || !host.isConnected) return false;
         host.innerHTML = html;
         let ready = true;
-        if (tab === "stats" && typeof window.initStatsPage === "function") {
-          window.initStatsPage();
-          // 骨架晚到时用户可能已经打开了单条更新：按此刻的状态决定动画
-          if (state?.update) window.StatsPage?.pause();
-        }
         if (tab === "update" && typeof window.initUpdatePage === "function") ready = await window.initUpdatePage();
         if (id !== mountId || !host.isConnected) return false;
         if (!ready) throw new Error(`${SOURCE_NAMES[tab]}初始化失败`);
@@ -202,7 +191,7 @@
   }
 
   /* =============================================================
-   * 概览：统计 / 更新两张入口卡（只放摘要，完整内容在各自分区）
+   * 概览：站点统计摘要与更新日志两张入口卡
    * ============================================================= */
   function renderOverview() {
     if (overviewRendered) return;
@@ -224,7 +213,7 @@
 
       slot("stats").innerHTML = meta
         ? renderStatsEntry(meta, list)
-        : `<p class="about-entry__empty">统计数据暂不可用，可以直接打开统计分区查看。</p>`;
+        : `<p class="about-entry__empty">统计数据暂不可用。</p>`;
       slot("update").innerHTML = list && list.length
         ? renderUpdateEntry(list)
         : `<p class="about-entry__empty">${list ? "还没有更新记录。" : "更新日志暂不可用，可以直接打开更新分区查看。"}</p>`;
@@ -232,7 +221,7 @@
   }
 
   function renderStatsEntry(meta, updates) {
-    // 与统计分区共用 main.js 的 y181SiteDays(访客本地日历日)
+    // 建站天数用 main.js 的 y181SiteDays(访客本地日历日)
     const days = window.y181SiteDays(meta.siteBirthday) ?? "--";
     const metrics = [
       ["笔记", meta.totals?.notes],

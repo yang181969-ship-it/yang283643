@@ -8,28 +8,20 @@
     "prebuild": "npm run build:shell",
     "dev": "sass css/scss/main.scss:css/style.css --watch",
     "build": "sass css/scss/main.scss:css/style.css --style=compressed --no-source-map",
-
     "build:critical": "sass css/scss/critical.scss:css/critical.css --style=compressed --no-source-map",
     "inline:critical": "node scripts/5-inline-critical.mjs",
     "postinline:critical": "node scripts/15-version-assets.mjs",
-
     "aggregate:updates": "node scripts/6-aggregate-updates.mjs",
-    "aggregate:stats":   "node scripts/7-aggregate-stats.mjs",
+    "aggregate:stats": "node scripts/7-aggregate-stats.mjs",
     "optimize:portraits": "node scripts/4-optimize-portraits.mjs",
-
-    "purgecss": "node scripts/8-purgecss.mjs",
     "music:add": "node scripts/9-add-music.mjs",
     "music:sync": "node scripts/9-add-music.mjs --sync",
     "music:covers": "node scripts/10-generate-music-covers.mjs",
     "music:check": "node scripts/17-check-music.mjs",
     "music:test": "node --test scripts/17-check-music.test.mjs",
-
     "build:all": "npm run music:check && npm run aggregate:updates && npm run aggregate:stats && npm run build && npm run build:critical && npm run inline:critical"
   },
-
   "devDependencies": {
-    "glob": "^13.0.6",
-    "purgecss": "^8.0.0",
     "sass": "^1.77.0",
     "sharp": "^0.34.5"
   }

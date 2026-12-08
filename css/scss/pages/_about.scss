@@ -903,15 +903,10 @@ html.is-modal-open .page-card {
 }
 
 // ============================================================
-// 动态页(?page=activity):上方站点统计、下方更新时间线,复用 About 的挂载容器
-// 打开单条更新(data-update-open)时只显示详情
+// 动态页(?page=activity):更新时间线,复用 About 的挂载容器
 // ============================================================
 .activity-page .about-panel {
   display: flex;
   flex-direction: column;
   gap: var(--page-gap);
-}
-
-.activity-page[data-update-open] .activity-stats {
-  display: none;
 }

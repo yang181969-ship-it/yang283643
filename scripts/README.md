@@ -12,9 +12,8 @@
 | `npm run inline:critical` | 把 `css/critical.css` 内联到 `index.html` |
 | `npm run build:all` | 依次执行音乐授权检查、更新索引、站点统计、完整 CSS、critical CSS、critical 内联 |
 | `npm run aggregate:updates` | 扫描更新日志 Markdown,生成更新页索引数据 |
-| `npm run aggregate:stats` | 聚合站点统计页数据和 Hero 区单点指标 |
+| `npm run aggregate:stats` | 聚合月度统计快照(统计页已删除,数据继续积累)和 About 概览用的单点指标 |
 | `npm run optimize:portraits` | 处理 About 用到的人像图 |
-| `npm run purgecss` | 诊断未使用 CSS |
 | `npm run music:check` | 音乐版权闸门:扫描所有会发布的文件中的音频/歌词,并检查歌单授权元数据;未获人工批准即失败(`build:all` 第一步) |
 | `npm run music:test` | `music:check` 的正反用例测试(临时 Git 仓库,不改动项目) |
 | `npm run music:add -- ...` | **已暂停**:曲库重新整理期间直接报错退出 |
@@ -216,21 +215,7 @@ npm run optimize:portraits
 
 ## CSS 与性能脚本
 
-### 8-purgecss.mjs
-
-命令:
-
-```bash
-npm run purgecss
-```
-
-作用:
-
-- 扫描 `index.html`、`html/**/*.html`、`js/**/*.js`。
-- 对 `css/style.css` 做未使用选择器诊断。
-- 输出到 `css/purged/style.css`。
-
-注意:这是诊断工具,不在正式构建链路里。KaTeX、highlight.js 等动态类名已经做了 safelist。
+> 2026-12:诊断用的 `8-purgecss.mjs`(`npm run purgecss`,输出从未被页面引用)已删除,`purgecss` 与 `glob` 依赖一并移除。
 
 ### 5-inline-critical.mjs
 
@@ -290,10 +275,10 @@ npm run aggregate:stats
 
 作用:
 
-- 读取 `data/notes-index.json`(及其指向的 `content/` 笔记)、`data/updates-index.json`、`data/playlist.json`;动漫 / 画廊数据已移除,缺失时按 0 统计。
-- 写入 `data/stats.json`,供统计页主图和详情卡片读取。
-- 写入 `data/site-meta.json`,供统计页 Hero 区展示内容总数、建站天数、最新更新等单点指标。
-- 统计口径：内容总数(`totalContent`、快照 `total`、数据中心「总览 → 内容构成」)= 笔记 + 作品 + 收藏；更新日志是网站自身的记录，不算内容，单独记在 `totals.updates` 和快照的 `updates`；音乐也不算内容，只在 `totals.music` 和「资源 → 音乐」中统计。每次运行都会按这个口径重算历史快照的 `total`，内容构成总数与内容总数不一致时脚本会报错退出。
+- 读取 `data/notes-index.json`(及其指向的 `content/` 笔记)、`data/updates-index.json`、`data/playlist.json`。动漫 / 画廊已拆到子站,不再统计。
+- 写入 `data/stats.json`:月度快照 `snapshots`、数据中心 `dataCenter`、最近变化 `recentChanges`。统计页已于 2026-12 删除,这些数据继续按月积累,留给以后重构。
+- 写入 `data/site-meta.json`,供 About 概览的「站点统计」卡展示内容总数、建站天数等单点指标。
+- 统计口径：内容总数(`totalContent`、快照 `total`、数据中心「总览 → 内容构成」)= 笔记；更新日志是网站自身的记录，不算内容，单独记在 `totals.updates` 和快照的 `updates`；音乐也不算内容，只在 `totals.music` 和「资源 → 音乐」中统计。其他月份的快照原样保留(2026-10 之前的快照带有当时的 `anime` / `gallery` 分项与 `total`)，内容构成总数与内容总数不一致时脚本会报错退出。
 - 音乐总数、艺术家总数和 Top 8 歌手直接根据 `data/playlist.json` 聚合；联合艺人名称不会被擅自拆分。
 - 同一个月份重复运行时会覆盖当月快照,不会重复追加。
 
@@ -313,7 +298,7 @@ npm run aggregate:updates
 
 ### stats.json
 
-这是 `7-aggregate-stats.mjs` 生成的统计页数据。`js/stats.js` 会读取其中的 `snapshots` 和 `breakdowns`,用于渲染顶部累计图和各类详情卡片。
+这是 `7-aggregate-stats.mjs` 生成的统计数据(`snapshots`、`dataCenter`、`recentChanges`)。统计页删除后暂时没有页面读取它,每月 1 日由 GitHub Actions 继续追加快照。
 
 这个文件通常不手写维护。需要刷新时重新运行:
 
@@ -323,7 +308,7 @@ npm run aggregate:stats
 
 ### site-meta.json
 
-这是 `7-aggregate-stats.mjs` 生成的站点单点指标数据。统计页会读取其中的 `siteBirthday`、`totalDays`、`totalContent`、`totals`、`latestUpdate` 和 `newAnimeCount`。
+这是 `7-aggregate-stats.mjs` 生成的站点单点指标数据。About 概览会读取其中的 `siteBirthday`、`totalContent` 和 `totals`。
 
 这个文件通常不手写维护。需要刷新时重新运行:
 
@@ -341,14 +326,14 @@ npm run aggregate:stats
 4. 运行 `npm run aggregate:updates`。
 5. 检查 `data/updates-index.json` 和更新页展示。
 
-### 更新站点统计页
+### 刷新站点统计数据
 
 ```bash
 npm run aggregate:updates
 npm run aggregate:stats
 ```
 
-然后检查 `data/stats.json`、`data/site-meta.json` 和统计页展示。如果只改了笔记、番剧、画廊或音乐统计来源,可以只运行 `npm run aggregate:stats`。
+然后检查 `data/stats.json`、`data/site-meta.json` 和 About 概览的「站点统计」卡。如果只改了笔记或音乐统计来源,可以只运行 `npm run aggregate:stats`。
 
 ### 新增主页音乐
 
@@ -368,10 +353,11 @@ npm run music:covers
 
 然后检查 `data/playlist.json`、`assets/music/covers/` 和主页播放器。
 
-### 动态页(统计 / 更新)
+### 动态页(更新日志)
 
-- 动态页(`?page=activity`)的统计、更新区直接挂载 `html/stats.html`、`html/update.html` 的原骨架,改这两个片段的结构即可,不要在 `html/activity.html` 里复制。
-- 统计分区读取 `data/site-meta.json`、`data/stats.json`(由 `npm run aggregate:stats` 生成)和 `data/updates-index.json`(`npm run aggregate:updates`);新增更新日志后两者都要重新生成,统计的「最近更新」才会同步。
+- 动态页(`?page=activity`)的更新区直接挂载 `html/update.html` 的原骨架,改这个片段的结构即可,不要在 `html/activity.html` 里复制。
+- 更新区读取 `data/updates-index.json`(`npm run aggregate:updates` 生成)。
+- 站点统计分区(`html/stats.html`、`js/stats.js`、`_stats.scss`)已于 2026-12 删除,等待重构,可从 Git 历史恢复。
 - 本地预览:`python scripts/phase1-preview.py`(支持音频字节范围请求的静态服务器)。
 
 ### 重新构建样式与首屏 CSS

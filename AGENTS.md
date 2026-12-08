@@ -24,7 +24,8 @@ script of `index.html` (`live: false` = shown dimmed as "coming soon", legacy re
   the SVG inside is a fallback placeholder that fades out after the first frame. Keep the centre ~40% of the
   width calm for the UI. The scene's source lives in the sibling folder `../endless-valley` (not this repo).
 - **About** (`?page=about`): introduction of the whole website series, technical notes, declaration.
-- **Activity** (`?page=activity`): site stats on top, update timeline below; update detail `&update=...`.
+- **Activity** (`?page=activity`): update timeline; update detail `&update=...`. The site stats section was removed
+  in 2026-12 and is waiting for a rebuild (recover `html/stats.html`, `js/stats.js`, `_stats.scss` from Git history).
 
 About and Activity are loaded into `#main-content` by `js/main.js` and share one controller, `js/about.js`.
 Their top bar (`templates/site-shell.html`, `.site-bar`) has "← Ethan Xu" plus Music and appearance settings.
@@ -34,8 +35,9 @@ Old URLs are only redirects (head script of `index.html`): `?page=stats|update`,
 → Activity; `?page=notes` → Blog; `?page=life|anime|gallery` → Life / Shelf once live, home until then.
 Do not add new links to them. The old Notes / Life / Gallery / Anime pages, home cards, search, calendar and
 focus timer were removed in 2026-12 (recover them from Git history if a sub-site needs them).
-`html/stats.html` and `html/update.html` are fragments mounted by Activity; `html/notes-detail.html` only redirects to Blog.
-`data/notes-index.json` and the note Markdown under `content/` stay because `npm run aggregate:stats` still counts them.
+`html/update.html` is the fragment mounted by Activity; `html/notes-detail.html` only redirects to Blog.
+`data/notes-index.json` and the note Markdown under `content/` stay because `npm run aggregate:stats` still counts them
+(monthly snapshots in `data/stats.json` keep accumulating for the future stats page; About reads `data/site-meta.json`).
 
 The design direction is a calm, immersive portal for the main site and a card-based paper style for
 About / Activity, with theme-color support, dark mode, and optimized page performance.

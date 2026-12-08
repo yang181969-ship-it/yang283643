@@ -14,7 +14,7 @@
 <body>
 <!--
   About 页面骨架（整个 yang181969.com 网站系列的介绍）：由 js/main.js 读取其中的 #main-content
-  并放入 index.html，js/about.js 负责概览数据。统计与更新日志在动态页 html/activity.html。
+  并放入 index.html，js/about.js 负责概览数据。更新日志在动态页 html/activity.html。
   必须保持完整文档结构，并且全文只出现一次 body 结束标签（注释里也不要写出该标签）：
   VS Code Live Server 会在每一处 body 结束标签（没有时是 svg 结束标签）前注入热更新脚本，但 Content-Length 只按一次计算，
   标签不唯一时响应会被截断。
@@ -55,7 +55,7 @@
               <li><strong>Health 健康</strong>：身体数据与健康记录（筹备中）</li>
               <li><strong>Life 生活</strong>：日记、足迹与生活片段（筹备中）</li>
               <li><strong>Shelf 收藏</strong>：书影音与各类收藏（筹备中）</li>
-              <li><a href="index.html?page=activity"><strong>Activity 动态</strong></a>：站点统计与更新日志</li>
+              <li><a href="index.html?page=activity"><strong>Activity 动态</strong></a>：网站的更新日志</li>
             </ul>
 
             <h3 class="about-subtitle">长期愿景</h3>
@@ -77,7 +77,6 @@
               <div class="about-entry__body" data-about-slot="stats">
                 <p class="about-entry__empty">数据加载中…</p>
               </div>
-              <a class="about-entry__link" href="index.html?page=activity">查看完整统计<span aria-hidden="true"> →</span></a>
             </article>
 
             <article class="card about-card about-entry" aria-labelledby="about-entry-update-title">
@@ -104,7 +103,7 @@
               </div>
               <div>
                 <dt>内容</dt>
-                <dd>笔记、日记与更新日志以 Markdown 编写，数学公式由 KaTeX 渲染；统计图表为原生 SVG。</dd>
+                <dd>笔记、日记与更新日志以 Markdown 编写，数学公式由 KaTeX 渲染。</dd>
               </div>
               <div>
                 <dt>数据</dt>

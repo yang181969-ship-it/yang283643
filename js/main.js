@@ -36,7 +36,7 @@
   window.setTimeout(hideLoader, MAX_SHOW_TIME);
 })();
 
-/* ===== 共享 JSON 读取：同一会话内同一地址只请求一次（About 概览 / 统计分区共用） ===== */
+/* ===== 共享 JSON 读取：同一会话内同一地址只请求一次（About 概览使用） ===== */
 (() => {
   const cache = new Map();
   window.y181Json = function (url) {
@@ -52,7 +52,7 @@
   };
 })();
 
-/* ===== 建站天数：主页「站点速览」、About 概览、About 统计共用 =====
+/* ===== 建站天数：About 概览使用 =====
  * 口径：按访客本地日历日期，计算建站日到今天经过的自然日数（至少 1 天），数字在本地零点切换。
  * 两个日期都先折算成「本地年月日」的日序号再相减，不用毫秒差除以 86400000，
  * 夏令时切换日（23 / 25 小时）也不会多算或少算一天。 */
@@ -75,7 +75,7 @@ document.addEventListener("DOMContentLoaded", () => {
    * 主站只有三页：
    *   home      全屏门户（标记在 #main-content 之外的 [data-portal]，不随切页重建）
    *   about     系列介绍           index.html?page=about
-   *   activity  网页动态（统计 + 更新） index.html?page=activity[&update=<标识>]
+   *   activity  网页动态（更新日志）    index.html?page=activity[&update=<标识>]
    * 旧地址（notes / life / anime / gallery / stats / update / about&tab=…）
    * 已由 index.html 头部脚本在其他脚本运行前规范化或跳转到子站。
    *
@@ -86,7 +86,7 @@ document.addEventListener("DOMContentLoaded", () => {
     return html.replace(/<!-- Code injected by live-server -->\s*<script\b[\s\S]*?<\/script>/gi, "");
   }
 
-  // 片段缓存：按文件缓存 #main-content 的内容（动态页的统计 / 更新也从这里取原页面骨架）
+  // 片段缓存：按文件缓存 #main-content 的内容（动态页的更新时间线也从这里取原页面骨架）
   const pageCache = new Map();
 
   async function fetchPageHtml(file) {
@@ -110,7 +110,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const INFO_PAGES = ["about", "activity"];
   const isInfoPage = (page) => INFO_PAGES.includes(page);
 
-  // 旧的统计 / 更新入口（站内残留调用，如 stats.js 的「最近变化」）一律落到动态页
+  // 旧的统计 / 更新入口一律落到动态页（统计页已删除，等待重构）
   const legacyRoutes = { stats: "activity", update: "activity" };
 
   function canonicalPage(page) {
@@ -386,10 +386,9 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 });
 
-/* ===== 浮动按钮：返回顶部 + 返回上一页 ===== */
+/* ===== 浮动按钮：返回顶部 ===== */
 function initFloatingBtns() {
   const topBtn  = document.getElementById("back-to-top");
-  const prevBtn = document.getElementById("back-to-prev");
   const mobileQuery = window.matchMedia("(max-width: 900px)");
   let scrollContainer = null;
 
@@ -402,20 +401,9 @@ function initFloatingBtns() {
     return pageScroller || layout || document.scrollingElement || document.documentElement;
   }
 
-  function isHomePage() {
-    return (new URLSearchParams(window.location.search).get("page") || "home") === "home";
-  }
-
   function updateFloatingBtns() {
     if (!scrollContainer) return;
-    const show = scrollContainer.scrollTop > 300;
-    const hidePrev = isHomePage();
-
-    topBtn?.classList.toggle("show", show);
-    if (prevBtn) {
-      prevBtn.hidden = hidePrev;
-      prevBtn.classList.toggle("show", show && !hidePrev);
-    }
+    topBtn?.classList.toggle("show", scrollContainer.scrollTop > 300);
   }
 
   function bindScrollContainer() {
@@ -456,17 +444,9 @@ function initFloatingBtns() {
   }
   window.addEventListener("locationchange", () => requestAnimationFrame(updateFloatingBtns));
 
-  // 返回顶部（所有页面都要）
   topBtn?.addEventListener("click", () => {
     const target = scrollContainer || getScrollContainer();
     target?.scrollTo({ top: 0, behavior: "smooth" });
-  });
-
-  prevBtn?.addEventListener("click", () => {
-    // 更新详情：回到日志列表（与详情页里的「返回更新列表」一致）
-    if (window.AboutPage?.isMounted() && window.AboutPage.closeUpdateDetail()) return;
-
-    history.back();
   });
 }
 
