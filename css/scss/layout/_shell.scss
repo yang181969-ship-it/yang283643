@@ -29,10 +29,6 @@
   --tool-dur: 200ms; --tool-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --tool-ring: 0 0 0 3px hsla(var(--primary-hue), 80%, 60%, 0.18);
 }
-.visually-hidden {
-  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
-  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
-}
 .shell-button, .tool-close {
   font: inherit; color: var(--text-main); cursor: pointer;
   border: 0; background: transparent;
@@ -43,16 +39,8 @@
   svg { width: 22px; height: 22px; flex: 0 0 22px; }
   &:hover, &[aria-expanded="true"] { background: var(--primary-soft); color: var(--primary-dark); }
 }
-.shell-label { white-space: nowrap; }
-.shell-button:focus-visible, .tool-close:focus-visible, .site-nav a:focus-visible, .rail .logo:focus-visible {
+.shell-button:focus-visible, .tool-close:focus-visible {
   outline: 2px solid var(--primary); outline-offset: -2px;
-}
-// Line calendar icon: same stroke as the other tool icons, today's day number drawn inside.
-.date-icon { overflow: visible; }
-.date-icon__day {
-  fill: currentColor; stroke: none;
-  font: 700 10px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
-  font-variant-numeric: tabular-nums; letter-spacing: -0.04em;
 }
 // Music button: progress ring around the note, bound to the real audio progress (music-player.js).
 // Shown only while the audio is actually playing; paused / ended / stopped falls back to the plain note.
@@ -74,67 +62,9 @@
   .music-ring { opacity: 1; }
   .music-glyph__note { transform: scale(.82); }
 }
-.layout > .site-toolbar { display: none; align-items: center; justify-content: space-between; min-width: 0; flex-shrink: 0; }
-
-// ---------- Desktop rail (≥901px): one floating paper sheet ----------
-// The grid column (_layout.scss) sets its width and animates it, so the content column is pushed, never covered.
-// Inside, top to bottom: brand + toggle, a middle area (pages + widgets) that scrolls on very short windows,
-// flexible space, then search / theme pinned to the bottom. Icons stay on one vertical axis in both states.
-@media (min-width: 901px) {
-  .rail {
-    position: relative; z-index: 100; display: flex; flex-direction: column; gap: 8px;
-    margin: var(--rail-inset) 0; padding: 12px 8px;
-    // Last resort for windows too short even for the minimum middle area: the whole sheet scrolls.
-    overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none;
-    &::-webkit-scrollbar { display: none; }
-    background: var(--paper-bg-nav);
-    border: var(--paper-border); border-radius: var(--rail-radius); box-shadow: var(--paper-shadow-bar);
-    // Rounded-square logo: 40px, centered on the 68px rail so it does not move when the rail expands.
-    .logo { min-height: 44px; gap: 12px; padding: 2px 5px; border-radius: 14px; white-space: nowrap; }
-    .logo img {
-      width: 40px; height: 40px; border: 0; border-radius: 11px; object-fit: cover;
-      box-shadow: 0 0 0 1px hsla(var(--primary-hue), 70%, 60%, .45), 0 1px 4px rgba(15, 23, 42, .12);
-    }
-    .logo:hover img { box-shadow: 0 0 0 1.5px var(--primary), 0 2px 6px rgba(15, 23, 42, .14); }
-    // Identity block: name + tagline, two tight lines vertically centered on the logo.
-    .rail-brand__text { display: flex; flex-direction: column; justify-content: center; gap: 1px; min-width: 0; line-height: 1.2; }
-    .rail-brand__name { font-size: 15px; font-weight: 700; letter-spacing: .01em; color: var(--text-main); }
-    .rail-brand__tagline { font-size: 11.5px; font-weight: 500; letter-spacing: .04em; color: var(--text-muted); }
-    .nav-label, .shell-label, .logo > span { opacity: 0; transition: opacity 150ms ease; }
-  }
-  .rail-brand { flex-shrink: 0; }
-  .rail-scroll {
-    display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; min-height: 96px;
-    overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none;
-    &::-webkit-scrollbar { display: none; }
-    // Same hint as the tool panels: a faint bottom fade only while more items are below (site-shell.js).
-    &[data-fade-bottom] {
-      -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
-      mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
-    }
-  }
-  .rail-tools, .rail-actions { display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
-  .rail-tools { border-top: 1px solid var(--border-soft); padding-top: 10px; }
-  .rail-actions { padding-top: 4px; }
-  // Collapse/expand toggle: a quiet utility, not a navigation item — no fill until hovered.
-  // Panel icons (Lucide panel-left-open / panel-left-close); icon centers line up with the nav icons below.
-  .rail .rail-pin {
-    min-height: 40px; padding: 8px 15px; gap: 13px; color: var(--text-muted); font-size: 13px;
-    svg { width: 20px; height: 20px; flex-basis: 20px; }
-    .rail-pin__close { display: none; }
-    &[aria-expanded="true"] { background: transparent; color: var(--text-muted); }
-    &[aria-expanded="true"] .rail-pin__open { display: none; }
-    &[aria-expanded="true"] .rail-pin__close { display: block; }
-    &:hover { background: var(--primary-soft); color: var(--primary-dark); }
-  }
-  :root[data-sidebar-pinned="true"] .rail {
-    .nav-label, .shell-label, .logo > span { opacity: 1; }
-  }
-}
 
 // ---------- Tool panels ----------
-// Modal (music, calendar, timer): native showModal(), dimmed + blurred backdrop.
-// Search: modal command palette with a barely-there backdrop (_search.scss).
+// Modal (music): native showModal(), dimmed + blurred backdrop.
 // Theme: non-modal popover opened with dialog.show(); no backdrop, page stays usable.
 .tool-dialog {
   padding: var(--tool-close-inset) var(--tool-pad) var(--tool-pad);
@@ -148,14 +78,14 @@
   &:not([open]) { display: none; }
   &[open] { animation: tool-in var(--tool-dur) var(--tool-ease); }
   &[open]::backdrop { animation: tool-fade var(--tool-dur) ease-out; }
-  // Each widget sizes its own content inside the panel (_rail-widget.scss / _rail-calendar.scss).
+  // Each widget sizes its own content inside the panel (_rail-widget.scss).
   .rail-widget { width: 100%; height: auto; transform: none; }
   .theme-panel { display: block; position: static; width: 100%; padding: 0; border: 0; box-shadow: none; background: transparent; }
 }
 @keyframes tool-in { from { opacity: 0; transform: translateY(8px) scale(.985); } }
 @keyframes tool-fade { from { opacity: 0; } }
 // Heading row is exactly one close button tall; the negative right margin puts the
-// close button at --tool-close-inset from the panel edge, matching music and search.
+// close button at --tool-close-inset from the panel edge.
 .tool-heading {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   min-height: var(--tool-close); margin: 0 calc(var(--tool-close-inset) - var(--tool-pad)) 12px 0;
@@ -174,7 +104,7 @@
   &:focus-visible { outline-offset: 2px; }
 }
 
-// Wide modal panels (music, calendar) share one frame; their inner layout lives with each widget.
+// Wide modal panels (music) share one frame; their inner layout lives with each widget.
 .tool-dialog--wide {
   overflow: hidden;
   max-height: calc(100dvh - 48px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
@@ -222,13 +152,6 @@
   &:disabled { cursor: not-allowed; opacity: .45; }
 }
 
-// Focus-complete prompt still uses adopt(); keep its legacy wrapper.
-.tool-dialog--legacy {
-  width: min(700px, calc(100vw - 24px)); padding: 0; background: var(--bg-card);
-  .focus-modal { position: static; padding: 0; opacity: 1; display: block; pointer-events: auto; }
-  .focus-modal__backdrop { display: none; }
-  .focus-modal__panel { width: 100%; max-width: none; max-height: none; transform: none; border: 0; box-shadow: none; }
-}
 @media (max-width: 900px) {
   :root {
     --sidebar-space: 0px; --shell-top-visible: var(--toolbar-h);
@@ -238,36 +161,6 @@
     --tabbar-w: min(calc(100vw - 24px - 2 * max(var(--safe-left), var(--safe-right))), 480px);
     --tabbar-clear: calc(var(--safe-bottom) + var(--tabbar-gap) + var(--tabbar-h));
   }
-  :root.toolbar-hidden { --shell-top-visible: 0px; }
-  // Semi-floating toolbar: inset from the sides by the page gutter (cards line up with its edges), its top
-  // joined to the real safe-area edge, rounded bottom corners. Fixed, so hiding it only moves the sheet;
-  // the space reserved above the content (--shell-top-space) never changes.
-  .layout > .site-toolbar {
-    display: flex; position: fixed; z-index: 100; gap: 8px;
-    top: 0; left: calc(var(--page-gutter) + var(--safe-left)); right: calc(var(--page-gutter) + var(--safe-right));
-    height: calc(var(--toolbar-h) + var(--safe-top)); padding: var(--safe-top) 6px 0;
-    background: var(--paper-bg-nav);
-    border: var(--paper-border); border-top: 0; border-radius: 0 0 var(--toolbar-radius) var(--toolbar-radius);
-    box-shadow: var(--paper-shadow-bar);
-    transition: transform 220ms ease, opacity 220ms ease;
-    .logo { flex: 0 1 auto; min-width: 44px; min-height: 44px; padding-left: 6px; }
-    // Same rounded-square logo as the desktop rail, scaled to 32px.
-    .logo img {
-      width: 32px; height: 32px; border: 0; border-radius: 9px; object-fit: cover;
-      box-shadow: 0 0 0 1px hsla(var(--primary-hue), 70%, 60%, .45), 0 1px 4px rgba(15, 23, 42, .12);
-    }
-    // The name gives way first (large system fonts); the tool buttons never shrink.
-    .logo span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  }
-  .toolbar-hidden .layout > .site-toolbar { transform: translateY(-100%); opacity: 0; pointer-events: none; }
-  .mobile-tools { display: flex; align-items: center; flex-shrink: 0; }
-  .mobile-tools .shell-button { width: 44px; height: 44px; padding: 10px; justify-content: center; }
-  .mobile-tools .shell-label { display: none; }
-  // The rail itself takes no space: its tools move into the toolbar (site-shell.js) and
-  // .site-nav becomes the floating bottom navigation (_nav.scss).
-  .rail { flex: none; width: 0; height: 0; overflow: visible; }
-  .rail-brand, .rail-pin, .rail-tools, .rail-actions { display: none; }
-  .rail-scroll { display: contents; }
   // Mobile panels: centered floating cards, never full screen; per-panel sizes live in each widget file.
   :root { --tool-pad: 16px; --tool-close-inset: 12px; }
   .tool-dialog:where(:not(.tool-dialog--popover)) {
@@ -275,7 +168,7 @@
     width: min(90vw, 420px); max-height: min(75dvh, var(--tool-safe-h));
   }
   .tool-dialog--wide { width: min(92vw, 600px); max-height: min(75dvh, var(--tool-safe-h)); }
-  // Inner scroll areas (music playlist, calendar): no visible scrollbar, touch/momentum scrolling kept,
+  // Inner scroll areas (music playlist): no visible scrollbar, touch/momentum scrolling kept,
   // scroll chaining stopped at the panel. A faint bottom fade appears only while more content is below.
   [data-scroll-fade] {
     overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
@@ -289,8 +182,6 @@
   // Landscape phones: little height to spare, let panels use most of it.
   @media (max-height: 560px) { .tool-dialog:where(:not(.tool-dialog--popover)) { max-height: var(--tool-safe-h); } }
 }
-// ≤480px: logo only; 481–900px: logo + "Yang181969".
-@media (max-width: 480px) { .site-toolbar .logo span { display: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .layout, .rail, .rail *, .site-toolbar, .site-toolbar *, .tool-dialog, .tool-dialog *, .tool-dialog::backdrop { transition: none !important; animation: none !important; }
+  .layout, .tool-dialog, .tool-dialog *, .tool-dialog::backdrop { transition: none !important; animation: none !important; }
 }

@@ -1,4 +1,4 @@
-/* Shared shell: presentation state only. Audio and timer nodes are never recreated. */
+/* Shared shell: presentation state only. The audio node is never recreated. */
 (() => {
   'use strict';
   const root = document.documentElement;
@@ -8,7 +8,7 @@
   const stack = [];
   const focusable = 'button:not(:disabled), a[href], input:not(:disabled), [tabindex]:not([tabindex="-1"])';
 
-  // Modules (search, theme, …) react to these instead of owning the buttons.
+  // Modules (music, theme) react to these instead of owning the buttons.
   function emit(type, key) {
     window.dispatchEvent(new CustomEvent(type, { detail: { key } }));
   }
@@ -99,22 +99,12 @@
       if (event.target.closest('[data-tool-close]')) close(key);
     });
   }
-  function adopt(key, content, label, onClose) {
-    if (panels.has(key)) return panels.get(key).dialog;
-    const dialog = document.createElement('dialog');
-    dialog.className = 'tool-dialog tool-dialog--legacy';
-    dialog.setAttribute('aria-label', label);
-    document.body.append(dialog);
-    dialog.append(content);
-    register(key, dialog, onClose);
-    return dialog;
-  }
   function toggle(key, trigger) {
     if (panels.get(key)?.dialog.open) close(key);
     else open(key, trigger);
   }
 
-  // Popover placement: desktop beside the rail button, mobile under the toolbar button, always on screen.
+  // Popover placement: next to the button that opened it, always on screen.
   function anchorFor(key) {
     const trigger = panels.get(key).trigger;
     if (trigger?.isConnected && trigger.getClientRects().length) return trigger;
@@ -162,7 +152,7 @@
   }
   function popoverCleanup() { popoverStop?.(); popoverStop = null; }
 
-  window.sitePanels = { open, close, toggle, adopt, get active() { return stack.at(-1); } };
+  window.sitePanels = { open, close, toggle, get active() { return stack.at(-1); } };
   document.querySelectorAll('dialog[id^="tool-"]').forEach(dialog => register(dialog.id.slice(5), dialog));
   // Capture Esc before legacy document handlers; exactly one layer closes per press.
   document.addEventListener('keydown', event => {

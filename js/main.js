@@ -69,9 +69,6 @@
 document.addEventListener("DOMContentLoaded", () => {
   const main = document.getElementById("main-content");
 
-  // 独立页面（notes-detail.html、stats.html）跳过 SPA 路由逻辑
-  if (document.body.dataset.standalone === "true") return;
-
   if (!main) return;
 
   /* -----------------------------------------------------------
@@ -447,7 +444,6 @@ function initFloatingBtns() {
   }
 
   function isHomePage() {
-    if (document.body.dataset.standalone === "true") return false;
     return (new URLSearchParams(window.location.search).get("page") || "home") === "home";
   }
 
@@ -507,11 +503,6 @@ function initFloatingBtns() {
     target?.scrollTo({ top: 0, behavior: "smooth" });
   });
 
-  // 返回上一页：独立页面（notes-detail.html / stats.html）
-  // 有自己的 inline script 绑定 history.back()，这里不重复绑定，
-  // 否则会双重触发导致 history.back() 执行两次，跳过中间一级。
-  if (document.body.dataset.standalone === "true") return;
-
   prevBtn?.addEventListener("click", () => {
     // 更新详情：回到日志列表（与详情页里的「返回更新列表」一致）
     if (window.AboutPage?.isMounted() && window.AboutPage.closeUpdateDetail()) return;
@@ -521,139 +512,6 @@ function initFloatingBtns() {
 }
 
 document.addEventListener("DOMContentLoaded", initFloatingBtns);
-
-/* ===== 导航按钮自动居中（移动端横向滚动时）===== */
-function initNavAutoCenter() {
-  const nav = document.querySelector(".site-nav");
-  if (!nav) return;
-
-  function centerActive() {
-    // 仅在 nav 确实可横向滚动时执行（桌面端 flex-direction: column 不会触发）
-    if (nav.scrollWidth <= nav.clientWidth + 1) return;
-
-    const active = nav.querySelector("a.active");
-    if (!active) return;
-
-    // 计算目标滚动位置：让 active 按钮水平居中
-    const navRect    = nav.getBoundingClientRect();
-    const activeRect = active.getBoundingClientRect();
-    const offset     = (activeRect.left - navRect.left) + activeRect.width / 2 - nav.clientWidth / 2;
-    const target     = nav.scrollLeft + offset;
-
-    nav.scrollTo({ left: target, behavior: "smooth" });
-    // 浏览器会自动把 target 夹到 [0, scrollWidth-clientWidth]，
-    // 所以靠边缘的按钮不会强行居中，符合需求。
-  }
-
-  // 监听 class 变化：active 切换时重新居中
-  const observer = new MutationObserver((mutations) => {
-    for (const m of mutations) {
-      if (m.type === "attributes" && m.attributeName === "class") {
-        centerActive();
-        return;
-      }
-    }
-  });
-  nav.querySelectorAll("a").forEach(a => {
-    observer.observe(a, { attributes: true, attributeFilter: ["class"] });
-  });
-
-  // 首次加载也执行一次（等布局稳定）
-  requestAnimationFrame(() => setTimeout(centerActive, 60));
-  // 窗口尺寸变化时也重新居中
-  window.addEventListener("resize", () => setTimeout(centerActive, 60));
-}
-
-document.addEventListener("DOMContentLoaded", initNavAutoCenter);
-
-/* ===== 搜索框折叠/展开（桌面端+手机端统一）===== */
-// Search open/close is owned by js/search.js for the header capsule.
-
-/* ===== 侧边栏卡片折叠（分类卡 + TOC 卡） ===== */
-function initSidebarCollapse() {
-  // 1. 处理已有 .is-collapsible 结构的卡片（如笔记分类卡——在 notes.html 里直接写好）
-  function bindCollapseBtn(card) {
-    const btn = card.querySelector(".notes-card-collapse");
-    if (!btn || btn.dataset.collapseBound) return;
-    btn.dataset.collapseBound = "1";
-    btn.addEventListener("click", () => {
-      const collapsed = card.classList.toggle("is-collapsed");
-      btn.setAttribute("aria-expanded", collapsed ? "false" : "true");
-    });
-  }
-
-  // 2. 自动把 .note-toc-card（JS 动态渲染出来的）包装成可折叠结构
-  //    不需要修改 notes.js，也不影响桌面端视觉
-  function wrapTocCard(card) {
-    if (card.dataset.wrapped) return;
-    card.dataset.wrapped = "1";
-
-    const h2 = card.querySelector("h2");
-    if (!h2) return;
-
-    // 创建折叠按钮，把 h2 移进去，加 ▾
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "notes-card-collapse";
-    btn.setAttribute("aria-label", "折叠目录");
-
-    const arrow = document.createElement("span");
-    arrow.className = "notes-card-arrow";
-    arrow.textContent = "▾";
-
-    // 把原 h2 包进 btn
-    h2.parentNode.insertBefore(btn, h2);
-    btn.appendChild(h2);
-    btn.appendChild(arrow);
-
-    // 剩下的所有内容塞进 .notes-card-body
-    const body = document.createElement("div");
-    body.className = "notes-card-body";
-    while (btn.nextSibling) body.appendChild(btn.nextSibling);
-    card.appendChild(body);
-
-    card.classList.add("is-collapsible");
-
-    // 手机端默认收起；桌面端默认展开
-    const isMobile = window.matchMedia("(max-width: 900px)").matches;
-    if (isMobile) {
-      card.classList.add("is-collapsed");
-      btn.setAttribute("aria-expanded", "false");
-    } else {
-      btn.setAttribute("aria-expanded", "true");
-    }
-
-    bindCollapseBtn(card);
-  }
-
-  // 初始绑定当前 DOM 里已有的卡片
-  function scan() {
-    document.querySelectorAll(".notes-sidebar-card.is-collapsible").forEach(bindCollapseBtn);
-    document.querySelectorAll(".note-toc-card").forEach(wrapTocCard);
-
-    // 手机端：笔记分类卡默认收起（notes.html 里没加 .is-collapsed，这里补上）
-    if (window.matchMedia("(max-width: 900px)").matches) {
-      document.querySelectorAll(".notes-sidebar-card.is-collapsible").forEach(card => {
-        // 首次扫描时才自动收起；用户手动展开后不要覆盖
-        if (!card.dataset.autoCollapsed) {
-          card.classList.add("is-collapsed");
-          card.dataset.autoCollapsed = "1";
-          const btn = card.querySelector(".notes-card-collapse");
-          btn?.setAttribute("aria-expanded", "false");
-        }
-      });
-    }
-  }
-
-  scan();
-
-  // 因为笔记详情页是动态渲染的，TOC 后出现——用 MutationObserver 监听
-  const mo = new MutationObserver(() => scan());
-  const root = document.getElementById("main-content");
-  if (root) mo.observe(root, { childList: true, subtree: true });
-}
-
-document.addEventListener("DOMContentLoaded", initSidebarCollapse);
 
 /* =========================================================
    可拖动色条 - 主题色相选择器

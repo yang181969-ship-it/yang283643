@@ -32,8 +32,10 @@ There is no sidebar or bottom navigation any more.
 
 Old URLs are only redirects (head script of `index.html`): `?page=stats|update`, `?page=about&tab=stats|update`
 → Activity; `?page=notes` → Blog; `?page=life|anime|gallery` → Life / Shelf once live, home until then.
-Do not add new links to them. The Notes / Life page code (`html/notes.html`, `html/life.html`, `js/notes.js`,
-`js/life.js`, …) and their data are no longer loaded but are kept until the sub-sites take them over.
+Do not add new links to them. The old Notes / Life / Gallery / Anime pages, home cards, search, calendar and
+focus timer were removed in 2026-12 (recover them from Git history if a sub-site needs them).
+`html/stats.html` and `html/update.html` are fragments mounted by Activity; `html/notes-detail.html` only redirects to Blog.
+`data/notes-index.json` and the note Markdown under `content/` stay because `npm run aggregate:stats` still counts them.
 
 The design direction is a calm, immersive portal for the main site and a card-based paper style for
 About / Activity, with theme-color support, dark mode, and optimized page performance.
@@ -63,7 +65,7 @@ Common project directories:
 
 ```text
 assets/      Static assets, images, decorations, gallery materials
-content/     Markdown or article content (notes, updates, life journal)
+content/     Markdown content (update logs; old notes kept for the stats count)
 css/         CSS and SCSS source files (edit css/scss/, then build css/style.css)
 data/        JSON or data files
 html/        Page HTML fragments loaded into index.html, plus standalone detail pages
@@ -73,8 +75,7 @@ templates/   Shared shell / tool markup synced into the HTML documents
 ```
 
 Generated files: `css/style.css`, `css/critical.css`, the inlined critical CSS and `?v=` asset
-versions in the HTML documents, `data/image-index.json`, `data/journal-index.json`,
-`data/updates-index.json`, `data/stats.json`, `data/site-meta.json`, `js/endless-valley.js` (built in
+versions in `index.html`, `data/updates-index.json`, `data/stats.json`, `data/site-meta.json`, `js/endless-valley.js` (built in
 `../endless-valley` with `node scripts/build.mjs --to-site`). Regenerate them with the
 npm scripts (`npm run build`, `npm run build:critical`, `npm run inline:critical`, `npm run build:all`)
 instead of editing them by hand.

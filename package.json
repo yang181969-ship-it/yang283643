@@ -15,10 +15,6 @@
 
     "aggregate:updates": "node scripts/6-aggregate-updates.mjs",
     "aggregate:stats":   "node scripts/7-aggregate-stats.mjs",
-    "gallery:data": "python generate_gallery_data.py",
-    "life:data": "node scripts/16-build-life-data.mjs",
-
-    "optimize:gallery": "node scripts/2-optimize-gallery.js",
     "optimize:portraits": "node scripts/4-optimize-portraits.mjs",
 
     "purgecss": "node scripts/8-purgecss.mjs",
@@ -27,10 +23,8 @@
     "music:covers": "node scripts/10-generate-music-covers.mjs",
     "music:check": "node scripts/17-check-music.mjs",
     "music:test": "node --test scripts/17-check-music.test.mjs",
-    "portrait:rotation": "node scripts/11-generate-portrait-rotation.mjs",
-    "tags:sync": "node scripts/13-sync-site-tags.mjs",
 
-    "build:all": "npm run music:check && npm run gallery:data && npm run life:data && npm run aggregate:updates && npm run tags:sync && npm run aggregate:stats && npm run build && npm run build:critical && npm run inline:critical"
+    "build:all": "npm run music:check && npm run aggregate:updates && npm run aggregate:stats && npm run build && npm run build:critical && npm run inline:critical"
   },
 
   "devDependencies": {

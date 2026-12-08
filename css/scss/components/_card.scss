@@ -11,10 +11,8 @@
 
 // 默认 section 卡片规则：section 如果没有任何 "no-card/hero" 类,就自动套卡片
 // 静态信息卡片:只有纸张材质,不整体上浮
-//
-// 额外排除画廊/番剧的自定义工具区,避免通用 section 卡片覆盖页面级样式。
 // 工具弹窗(.tool-dialog)内的 section 自带面板样式,不套通用卡片。
-section:not(.no-card):not(.tool-dialog section):not(.search-popover):not(.notes-hero):not(.about-hero):not(.update-hero):not(.gallery-hero):not(.gallery-panel):not(.anime-hero):not(.home-hero):not(:has(> .gallery-controls)):not(:has(> .anime-tabs)) {
+section:not(.no-card):not(.tool-dialog section):not(.about-hero):not(.update-hero) {
   @include card-surface;
   padding: 24px;
 }
@@ -26,15 +24,6 @@ section:not(.no-card):not(.tool-dialog section):not(.search-popover):not(.notes-
 // 所有 background 统一交给这里的 card-surface 管,不要在页面级再写
 // `background: var(--bg-card)`,否则会覆盖纸张材质。
 // ============================================================
-
-// 笔记页:侧边栏分类卡(静态) + 笔记条目卡(整卡可点击)
-.notes-sidebar-card,
-.note-card {
-  @include card-surface;
-}
-.note-card {
-  @include card-hover;
-}
 
 // 更新页:列表卡(整卡可点击) + 详情卡(长文阅读面)
 .update-card,
@@ -51,11 +40,9 @@ section:not(.no-card):not(.tool-dialog section):not(.search-popover):not(.notes-
 // ----- 响应式 -----
 @include laptop {
   .card,
-  .notes-sidebar-card,
-  .note-card,
   .update-card,
   .update-detail-card,
-  section:not(.no-card):not(.tool-dialog section):not(.search-popover):not(.notes-hero):not(.about-hero):not(.update-hero):not(.gallery-hero):not(.gallery-panel):not(.anime-hero):not(.home-hero):not(:has(> .gallery-controls)):not(:has(> .anime-tabs)) {
+  section:not(.no-card):not(.tool-dialog section):not(.about-hero):not(.update-hero) {
     padding: 20px;
     border-radius: var(--radius-card);
   }
@@ -63,11 +50,9 @@ section:not(.no-card):not(.tool-dialog section):not(.search-popover):not(.notes-
 
 @include small {
   .card,
-  .notes-sidebar-card,
-  .note-card,
   .update-card,
   .update-detail-card,
-  section:not(.no-card):not(.tool-dialog section):not(.search-popover):not(.notes-hero):not(.about-hero):not(.update-hero):not(.gallery-hero):not(.gallery-panel):not(.anime-hero):not(.home-hero):not(:has(> .gallery-controls)):not(:has(> .anime-tabs)) {
+  section:not(.no-card):not(.tool-dialog section):not(.about-hero):not(.update-hero) {
     padding: 18px;
   }
 }

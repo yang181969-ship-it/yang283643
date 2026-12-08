@@ -141,7 +141,7 @@ css/purged/
 
 # ==========================================
 # Python / Python 缓存
-# generate_gallery_data.py，所以加入
+# scripts/ 下的 Python 检查脚本会产生缓存
 # ==========================================
 __pycache__/
 *.py[cod]

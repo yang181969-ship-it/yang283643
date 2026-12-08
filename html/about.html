@@ -15,7 +15,9 @@
 <!--
   About 页面骨架（整个 yang181969.com 网站系列的介绍）：由 js/main.js 读取其中的 #main-content
   并放入 index.html，js/about.js 负责概览数据。统计与更新日志在动态页 html/activity.html。
-  必须保持完整文档结构，并且全文只出现一次 body 结束标签（原因见 html/life.html 顶部说明）。
+  必须保持完整文档结构，并且全文只出现一次 body 结束标签（注释里也不要写出该标签）：
+  VS Code Live Server 会在每一处 body 结束标签（没有时是 svg 结束标签）前注入热更新脚本，但 Content-Length 只按一次计算，
+  标签不唯一时响应会被截断。
 -->
 <main id="main-content">
   <section class="about-page no-card" data-about-root aria-labelledby="about-title">

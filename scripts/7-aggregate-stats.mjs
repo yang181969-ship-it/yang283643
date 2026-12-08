@@ -7,8 +7,8 @@ import vm from 'vm';
 //
 // 读源:
 //   - data/notes-index.json        (笔记)
-//   - js/anime-data.js             (番剧,vm sandbox 取 animeData)
-//   - data/gallery-data.js | data/gallery.json (画廊,自动探测)
+//   - js/anime-data.js             (番剧,vm sandbox 取 animeData;已随 Life 子站拆分移除,缺失时按 0 统计)
+//   - data/gallery-data.js | data/gallery.json (画廊,自动探测;同上,缺失时按 0 统计)
 //   - data/updates-index.json      (更新,需先跑 aggregate:updates)
 //   - data/playlist.json           (音乐与艺术家统计的真实数据源)
 //

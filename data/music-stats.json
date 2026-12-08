@@ -1,7 +1,0 @@
-{
-  "generatedAt": "2026-05-07T05:50:00.000Z",
-  "totalTracks": 0,
-  "totalArtists": 0,
-  "topArtists": [],
-  "_note": "兼容/历史统计文件。音乐总数、艺术家总数和歌手排行现由 7-aggregate-stats.mjs 直接根据 data/playlist.json 生成；当前构建不再依赖本文件。"
-}

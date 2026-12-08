@@ -9,15 +9,11 @@
 | `npm run dev` | 监听 `css/scss/main.scss`,实时编译到 `css/style.css` |
 | `npm run build` | 编译并压缩完整样式到 `css/style.css` |
 | `npm run build:critical` | 编译首屏关键样式到 `css/critical.css` |
-| `npm run inline:critical` | 把 `css/critical.css` 内联到指定 HTML |
-| `npm run build:all` | 依次执行音乐授权检查、画廊数据、更新索引、标签参考、站点统计、完整 CSS、critical CSS、critical 内联 |
-| `npm run life:data` | 生成 Life 的统一图片索引 `data/image-index.json` 与日记索引 `data/journal-index.json` |
+| `npm run inline:critical` | 把 `css/critical.css` 内联到 `index.html` |
+| `npm run build:all` | 依次执行音乐授权检查、更新索引、站点统计、完整 CSS、critical CSS、critical 内联 |
 | `npm run aggregate:updates` | 扫描更新日志 Markdown,生成更新页索引数据 |
 | `npm run aggregate:stats` | 聚合站点统计页数据和 Hero 区单点指标 |
-| `npm run optimize:gallery` | 处理画廊图片 |
-| `npm run optimize:portraits` | 处理人像、装饰图、心情头像 |
-| `npm run portrait:rotation` | 生成主页人像每日轮换顺序 |
-| `npm run tags:sync` | 汇总网站已使用和已配置的标签,更新 `site-tags.md` |
+| `npm run optimize:portraits` | 处理 About 用到的人像图 |
 | `npm run purgecss` | 诊断未使用 CSS |
 | `npm run music:check` | 音乐版权闸门:扫描所有会发布的文件中的音频/歌词,并检查歌单授权元数据;未获人工批准即失败(`build:all` 第一步) |
 | `npm run music:test` | `music:check` 的正反用例测试(临时 Git 仓库,不改动项目) |
@@ -197,30 +193,9 @@ npm run music:covers
 
 ## 图片优化脚本
 
-> **2026-10 内容归零(Phase 6)**:原有动漫作品与画廊图片已从当前版本移除,`assets/animes/`、`assets/gallery/real/`、`assets/gallery/anime/` 只保留 `.gitkeep`。
+> **2026-10 内容归零(Phase 6)**:原有动漫作品与画廊图片已从当前版本移除。
+> **2026-12 主站清理**:笔记 / Life / 画廊 / 动漫 / 旧主页卡片 / 搜索 / 日历 / 专注计时器等不再加载的页面与组件已删除(代码在 Git 历史中),画廊、人像轮换、Life 数据、标签汇总、笔记拆分脚本与旧版浏览器回归检查一并移除。
 > 只服务于旧动漫页面的 `1-rename-anime-images.js`(写死了旧作品文件名)、`3-update-html-references.js`(改写已删除的 `html/anime.html` / `js/anime-detail.js`)与其映射表 `rename-mapping.json` 已一并退役;对应的 `npm run optimize:animes` / `npm run update:refs` 已移除。
-
-### 2-optimize-gallery.js
-
-命令:
-
-```bash
-npm run optimize:gallery
-```
-
-作用:
-
-- 扫描 `assets/gallery/` 下的 `jpg`、`jpeg`、`png`。
-- 转换为 WebP,保留原文件名主干。
-- 小于 50 KB 的图片会跳过。
-- WebP 收益不足时保留原图。
-- 转换成功的原图移动到 `assets/_originals/gallery/`。
-
-跑完后通常还需要更新画廊数据:
-
-```bash
-python generate_gallery_data.py
-```
 
 ### 4-optimize-portraits.mjs
 
@@ -232,43 +207,12 @@ npm run optimize:portraits
 
 作用:
 
-- 处理 `assets/portrait/q`、`assets/portrait/half`、`assets/decoration`、`assets/mood`。
+- 处理 `assets/portrait/half`(About 页人像)。
 - PNG 带透明通道时使用无损 WebP。
 - 不透明 PNG 使用有损 WebP,质量按体积选择。
 - 已存在的 WebP 会尝试重编码,只有节省超过约 5% 才替换。
 - 原图备份到 `assets/_originals/` 对应目录。
 - 如果 PNG 被转成 WebP,脚本会列出需要检查引用的文件名。
-
-### 11-generate-portrait-rotation.mjs
-
-命令:
-
-```bash
-npm run portrait:rotation
-```
-
-作用:
-
-- 扫描 `assets/portrait/q` 和 `assets/portrait/half`。
-- 为两组人像生成一个稳定打乱的每日轮换顺序(主页欢迎区目前使用 Q 版一组 `sets.q`,半身一组 `sets.half` 保留备用)。
-- 写入 `data/portrait-rotation.json`,供 `js/home-cards.js` 在首页读取。
-- 首页会按浏览器本地日期计算当天图片,并在每天零点后自动刷新。
-
-常用参数:
-
-| 选项 | 说明 |
-| --- | --- |
-| `--start-date YYYY-MM-DD` | 指定轮换起始日。当天使用顺序里的第 1 张图 |
-| `--seed "文本"` | 指定稳定洗牌种子。同一组图片和 seed 会生成同一顺序 |
-| `--dry-run` | 只预览生成结果,不写入文件 |
-
-推荐命令:
-
-```bash
-npm run portrait:rotation -- --start-date 2026-05-04 --seed portrait-rotation-v1
-```
-
-新增、删除或替换 `q` / `half` 图片后,重新运行一次这个命令即可更新轮换数据。
 
 ## CSS 与性能脚本
 
@@ -299,30 +243,13 @@ npm run inline:critical
 作用:
 
 - 读取 `css/critical.css`。
-- 内联到 `index.html`、`html/notes-detail.html`、`html/stats.html`(`14-sync-shell.mjs`、`15-version-assets.mjs` 处理同一组文档)。
+- 内联到 `index.html`(`14-sync-shell.mjs`、`15-version-assets.mjs` 也只处理这一个文档;`html/` 下的片段由 SPA 读取,不需要外壳)。
 - 把完整 `css/style.css` 改成异步加载。
 - 已有内联块会刷新到当前 critical CSS；重复执行不会重复插入，也不生成 `.bak`。
 
 通常由 `npm run build:all` 间接执行。
 
 ## 内容维护脚本
-
-### 16-build-life-data.mjs
-
-命令:
-
-```bash
-npm run life:data
-```
-
-作用:
-
-- 合并 `js/gallery-data.js`(原画廊)、`js/anime-data.js`(动漫作品封面与插图)、`data/life.json`(足迹/收藏/作品图片)和日记 `@cover`,生成 `data/image-index.json`,Life 的图片画廊读取它。
-- 同一路径只收录一次,其他位置对它的使用记为 `refs`(例如某张画廊照片同时出现在旅行记录里),不复制文件。
-- 没有可靠日期的图片 `date` 留空,不用文件时间补。
-- 扫描 `content/life/journal/*.md`(`_` 开头的文件除外)生成 `data/journal-index.json`,按日期倒序。
-- 输出与运行时间无关,重复运行结果一致。`build:all` 已包含这一步(在 `gallery:data` 之后)。
-- 所有来源为空时输出合法的空索引 `{ "version": 1, "count": 0, "sources": {}, "images": [] }`;Life 画廊把 `images: []` 当作正常的空画廊,只有索引读取失败才退回 `js/gallery-data.js`。
 
 ### 6-aggregate-updates.mjs
 
@@ -363,7 +290,7 @@ npm run aggregate:stats
 
 作用:
 
-- 读取 `data/notes-index.json`、`js/anime-data.js`、画廊数据、`data/updates-index.json`、`data/playlist.json`。
+- 读取 `data/notes-index.json`(及其指向的 `content/` 笔记)、`data/updates-index.json`、`data/playlist.json`;动漫 / 画廊数据已移除,缺失时按 0 统计。
 - 写入 `data/stats.json`,供统计页主图和详情卡片读取。
 - 写入 `data/site-meta.json`,供统计页 Hero 区展示内容总数、建站天数、最新更新等单点指标。
 - 统计口径：内容总数(`totalContent`、快照 `total`、数据中心「总览 → 内容构成」)= 笔记 + 作品 + 收藏；更新日志是网站自身的记录，不算内容，单独记在 `totals.updates` 和快照的 `updates`；音乐也不算内容，只在 `totals.music` 和「资源 → 音乐」中统计。每次运行都会按这个口径重算历史快照的 `total`，内容构成总数与内容总数不一致时脚本会报错退出。
@@ -372,51 +299,7 @@ npm run aggregate:stats
 
 通常需要先运行 `npm run aggregate:updates`,再运行这个脚本；也可以直接用 `npm run build:all` 一并刷新。统计聚合只读取本地数据，不依赖在线接口。
 
-### 13-sync-site-tags.mjs
-
-命令:
-
-```bash
-npm run tags:sync
-```
-
-作用:
-
-- 读取 `js/anime-data.js`、`data/notes-index.json`、`data/updates-index.json`、`js/gallery-data.js` 等当前站点数据源。
-- 同时读取对应页面里的筛选按钮和标签文案配置。
-- 自动重写 `site-tags.md`,记录当前已使用标签、分类、primary 和已配置但暂无内容的筛选项。
-- 已接入 `npm run build:all`,通常在更新索引聚合完成后自动刷新。
-
-### 12-split-notes.mjs
-
-命令:
-
-```bash
-node scripts/12-split-notes.mjs
-```
-
-作用:
-
-- 读取 `data/notes-index.json`。
-- 把每个"合集 Markdown"按 `---` 分隔拆成一篇一个文件。
-- 拆出的文件写入原 Markdown 同名子目录。
-- 根据标题生成安全文件名。
-- 重写 `data/notes-index.json`。
-- 删除原合集 Markdown 文件。
-
-注意:这个脚本会删除原合集文件,运行前务必确认当前改动已经提交或有备份。
-
 ## 数据文件
-
-### portrait-rotation.json
-
-这是 `11-generate-portrait-rotation.mjs` 生成的主页人像每日轮换数据。`js/home-cards.js` 会读取其中的 `startDate` 和 `sets.q`,按当天日期选择主页欢迎区右侧的 Q 版人物图片(`sets.half` 目前没有页面使用)。
-
-这个文件可以手动检查顺序,但通常不建议手写维护。需要换顺序时重新运行:
-
-```bash
-npm run portrait:rotation -- --start-date 2026-05-04 --seed portrait-rotation-v1
-```
 
 ### updates-index.json
 
@@ -440,17 +323,13 @@ npm run aggregate:stats
 
 ### site-meta.json
 
-这是 `7-aggregate-stats.mjs` 生成的站点单点指标数据。统计页会读取其中的 `siteBirthday`、`totalDays`、`totalContent`、`totals`、`latestUpdate` 和 `newAnimeCount`;About 概览和主页「站点速览」卡读取 `siteBirthday` 与 `totals`(笔记 / 作品 = `totals.anime` / 收藏 = `totals.gallery`)。
+这是 `7-aggregate-stats.mjs` 生成的站点单点指标数据。统计页会读取其中的 `siteBirthday`、`totalDays`、`totalContent`、`totals`、`latestUpdate` 和 `newAnimeCount`。
 
 这个文件通常不手写维护。需要刷新时重新运行:
 
 ```bash
 npm run aggregate:stats
 ```
-
-### music-stats.json
-
-这是保留的兼容/历史统计文件。当前构建不再依赖它；音乐总数、艺术家总数和 `musicTopArtists` 均直接来自 `data/playlist.json`。建议确认没有外部工具继续写入或消费后,在后续独立清理任务中删除。
 
 ## 常见工作流
 
@@ -489,39 +368,11 @@ npm run music:covers
 
 然后检查 `data/playlist.json`、`assets/music/covers/` 和主页播放器。
 
-### 新增动漫图片
+### 动态页(统计 / 更新)
 
-1. 封面与插图先压缩为 WebP(宽度不超过 1920),命名为 `{animeId}-cover.webp`、`{animeId}-2.webp` 等,放进 `assets/animes/`。原图留在本地 `assets/_originals/`(已被 Git 忽略),不要放进公开目录。
-2. 在 `js/anime-data.js` 的 `animeData` 中追加条目(字段说明见文件顶部:`title` / `image` / `watchStatus` / `badge` / `order`,可选 `link` / `rating` / `info` / `gallery` / `updateDate`)。Life 作品列表、主页生活片段、全站搜索与统计都直接读取它。
-3. 没有详情页时不要填 `link`,卡片会渲染为不跳转的卡片;填了 `link` 时卡片、搜索结果和画廊灯箱都会链接到它。
-4. 运行 `npm run life:data`,让作品图片进入画廊统一索引;再运行 `npm run aggregate:stats`(或直接 `npm run build:all`)。
-
-### 新增画廊图片
-
-1. 图片放进 `assets/gallery/real/` 或 `assets/gallery/anime/`。
-2. 运行 `npm run optimize:gallery`。
-3. 运行 `python generate_gallery_data.py`,再运行 `npm run life:data`(或直接 `npm run build:all`)。
-4. 检查 Life → 收藏 → 图片画廊的布局和图片加载。
-
-### Life 数据
-
-- 影视、书籍、银行卡、数码设备、足迹事件、通用愿望:编辑 `data/life.json`(文件顶部 `_readme` 有字段说明),然后运行 `npm run life:data`。
-- 日记:复制 `content/life/journal/_template.md` 为 `content/life/journal/YYYY-MM-DD-slug.md`,修改后运行 `npm run life:data`。
-- 浏览器回归检查:先运行 `python scripts/phase1-preview.py`,再运行 `python scripts/phase2-life-check.py`,截图与报告在 `artifacts/phase2/`。
-- 内容归零检查:`python scripts/phase6-empty-content-check.py`。静态部分确认动漫 / 画廊数据为空、旧图片与旧详情页没有回来;浏览器部分检查空状态,并通过请求拦截注入临时模拟数据(不写入磁盘)验证角标四色、状态筛选、瀑布流、筛选排序和灯箱。截图与报告在 `artifacts/phase6/`。
-
-### About(概览 / 统计 / 更新)
-
-- About 的统计、更新分区直接挂载 `html/stats.html`、`html/update.html` 的原骨架,改这两个页面的结构即可,不要在 `html/about.html` 里复制。
+- 动态页(`?page=activity`)的统计、更新区直接挂载 `html/stats.html`、`html/update.html` 的原骨架,改这两个片段的结构即可,不要在 `html/activity.html` 里复制。
 - 统计分区读取 `data/site-meta.json`、`data/stats.json`(由 `npm run aggregate:stats` 生成)和 `data/updates-index.json`(`npm run aggregate:updates`);新增更新日志后两者都要重新生成,统计的「最近更新」才会同步。
-- 浏览器回归检查:先运行 `python scripts/phase1-preview.py`,再运行 `python scripts/phase3-about-check.py`,截图与报告在 `artifacts/phase3/`。
-
-### 更新主页人像每日轮换
-
-1. 把图片放进 `assets/portrait/q/` 或 `assets/portrait/half/`。
-2. 如有需要,先运行 `npm run optimize:portraits` 压缩图片。
-3. 运行 `npm run portrait:rotation -- --start-date 2026-05-04 --seed portrait-rotation-v1`。
-4. 检查 `data/portrait-rotation.json` 和主页卡片图片显示。
+- 本地预览:`python scripts/phase1-preview.py`(支持音频字节范围请求的静态服务器)。
 
 ### 重新构建样式与首屏 CSS
 
@@ -529,4 +380,4 @@ npm run music:covers
 npm run build:all
 ```
 
-这会先刷新 `js/gallery-data.js`、`data/updates-index.json`、`site-tags.md`、`data/stats.json` 和 `data/site-meta.json`,再构建完整样式和首屏 CSS。已有 HTML 内联样式会同步刷新，不生成 `.bak` 文件。
+这会先刷新 `data/updates-index.json`、`data/stats.json` 和 `data/site-meta.json`,再构建完整样式和首屏 CSS。已有 HTML 内联样式会同步刷新，不生成 `.bak` 文件。

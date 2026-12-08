@@ -1,6 +1,5 @@
 // scripts/4-optimize-portraits.mjs
-// Compress portrait + decoration assets (PNG → WebP) with transparency-safe encoding.
-// Mirrors patterns from scripts/2-optimize-gallery.js.
+// Compress portrait assets (PNG → WebP) with transparency-safe encoding.
 //
 // 行为:
 //   - PNG 带 alpha   → lossless WebP (保护卡通脸/线稿细节)
@@ -19,10 +18,7 @@ const ROOT = process.cwd();
 const ORIGINALS_DIR = path.join(ROOT, 'assets', '_originals');
 
 const TARGETS = [
-  { dir: 'assets/portrait/q',   label: 'Q 版人像' },
   { dir: 'assets/portrait/half', label: '半身人像' },
-  { dir: 'assets/decoration',    label: '装饰图标' },
-  { dir: 'assets/mood',          label: '心情头像' },
 ];
 
 function pickQuality(bytes) {
@@ -227,7 +223,7 @@ async function main() {
     console.log('\n本次无 PNG 重命名,引用无需调整。');
   }
 
-  console.log('\n确认页面正常后,可手动删 assets/_originals/portrait 与 _originals/decoration');
+  console.log('\n确认页面正常后,可手动删 assets/_originals/portrait');
 }
 
 main().catch(err => {

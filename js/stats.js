@@ -144,16 +144,10 @@
   const ACTIVITY_PAGES = { stats: true, update: true, activity: true };
 
   function pageHref(page) {
-    const prefix = document.body.dataset.standalone === "true" ? "../" : "";
-    if (page === "home") return `${prefix}index.html`;
-    if (ACTIVITY_PAGES[page]) return `${prefix}index.html?page=activity`;
-    if (page === "about") return `${prefix}index.html?page=about`;
-    return `${prefix}index.html?page=${encodeURIComponent(page)}`;
-  }
-
-  function assetHref(path) {
-    const prefix = document.body.dataset.standalone === "true" ? "../" : "";
-    return `${prefix}${path}`;
+    if (page === "home") return "index.html";
+    if (ACTIVITY_PAGES[page]) return "index.html?page=activity";
+    if (page === "about") return "index.html?page=about";
+    return `index.html?page=${encodeURIComponent(page)}`;
   }
 
   function formatShortDate(value) {
@@ -164,8 +158,8 @@
   }
 
   function loadJson(path) {
-    if (typeof window.y181Json === "function") return window.y181Json(assetHref(path));
-    return fetch(assetHref(path), { cache: "no-cache" })
+    if (typeof window.y181Json === "function") return window.y181Json(path);
+    return fetch(path, { cache: "no-cache" })
       .then(res => (res.ok ? res.json() : Promise.reject(new Error(`${path} ${res.status}`))));
   }
 
@@ -468,28 +462,12 @@
     list.querySelectorAll("[data-stats-change-link]").forEach(link => {
       link.addEventListener("click", event => {
         const page = link.dataset.statsPage;
-        if (!page || document.body.dataset.standalone === "true") return;
+        if (!page) return;
         if (typeof window._loadPage !== "function") return;
         event.preventDefault();
         window._loadPage(page, true);
       });
     });
-  }
-
-  function renderHeatmap() {
-    const host = document.querySelector("[data-stats-heatmap]");
-    if (!host) return;
-
-    host.innerHTML = statsData.activity.map(item => {
-      const level = Math.max(0, Math.min(3, Number(item.count) || 0));
-      const date = item.date.slice(5).replace("-", "/");
-      const label = `${item.date}: ${item.count} 次更新`;
-      return `
-        <span class="stats-heat-cell" data-level="${level}" title="${escapeHTML(label)}" aria-label="${escapeHTML(label)}">
-          <span>${escapeHTML(date)}</span>
-        </span>
-      `;
-    }).join("");
   }
 
   function normalizeDataCenterGroups(groups) {
