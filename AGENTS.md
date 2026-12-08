@@ -19,8 +19,10 @@ script of `index.html` (`live: false` = shown dimmed as "coming soon", legacy re
 
 - **Home** (`index.html`): full-screen portal `[data-portal]` (outside `#main-content`, `js/portal.js`):
   name, local clock and date, five sub-site buttons, © link to About, Email / GitHub (bottom left),
-  Music / Activity (bottom right). Its background `[data-portal-scene]` is a static placeholder that
-  the planned "Endless Valley" scene engine will replace; keep the centre ~40% of the width calm for the UI.
+  Music / Activity (bottom right). Its background `[data-portal-scene]` is the "Endless Valley" canvas scene
+  (`js/endless-valley.js`, mounted by `js/portal.js` the first time Home is shown, deactivated on other pages);
+  the SVG inside is a fallback placeholder that fades out after the first frame. Keep the centre ~40% of the
+  width calm for the UI. The scene's source lives in the sibling folder `../endless-valley` (not this repo).
 - **About** (`?page=about`): introduction of the whole website series, technical notes, declaration.
 - **Activity** (`?page=activity`): site stats on top, update timeline below; update detail `&update=...`.
 
@@ -72,7 +74,8 @@ templates/   Shared shell / tool markup synced into the HTML documents
 
 Generated files: `css/style.css`, `css/critical.css`, the inlined critical CSS and `?v=` asset
 versions in the HTML documents, `data/image-index.json`, `data/journal-index.json`,
-`data/updates-index.json`, `data/stats.json`, `data/site-meta.json`. Regenerate them with the
+`data/updates-index.json`, `data/stats.json`, `data/site-meta.json`, `js/endless-valley.js` (built in
+`../endless-valley` with `node scripts/build.mjs --to-site`). Regenerate them with the
 npm scripts (`npm run build`, `npm run build:critical`, `npm run inline:critical`, `npm run build:all`)
 instead of editing them by hand.
 

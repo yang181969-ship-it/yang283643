@@ -28,16 +28,50 @@
 
 :root[data-page="home"] .portal { display: block; }
 
-// ---------- 背景(占位插画;场景引擎以后挂载到这里) ----------
+// ---------- 背景:Endless Valley 场景(canvas,js/portal.js 挂载);SVG 是占位插画 ----------
 .portal-scene {
   position: absolute;
   inset: 0;
+  overflow: hidden;
+
+  // 时间与日期背后一层很淡的暗晕:正午雪山、大雾时白字也看得清(夜里几乎看不出)
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 34% 26% at 50% 30%, rgb(18 38 52 / .2), rgb(18 38 52 / 0) 100%);
+    pointer-events: none;
+  }
+
+  // 竖屏:暗晕铺得更宽更淡,不在时钟背后留下一块灰斑
+  @media (max-aspect-ratio: 4/5) {
+    &::after { background: radial-gradient(ellipse 90% 20% at 50% 24%, rgb(18 38 52 / .12), rgb(18 38 52 / 0) 100%); }
+  }
 }
 
 .portal-scene__art {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
+  transition: opacity .8s ease;
+}
+
+.ev-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity .8s ease;
+}
+
+// 场景画出第一帧后:canvas 淡入、占位插画淡出
+.portal-scene.is-live {
+  .ev-canvas { opacity: 1; }
+  .portal-scene__art { opacity: 0; }
 }
 
 // ---------- 前景 UI ----------
@@ -316,5 +350,7 @@
 @media (prefers-reduced-motion: reduce) {
   .portal-site,
   .portal-site__label,
-  .portal-toast { transition: none; }
+  .portal-toast,
+  .portal-scene__art,
+  .ev-canvas { transition: none; }
 }

@@ -6,7 +6,9 @@
  * - 子站入口：链接与是否上线来自头部脚本的 window.y181Sites（唯一配置来源）。
  *   未上线的入口半透明，点击只提示「即将上线」，不跳转。
  * - 版权年份自动更新。
- * 背景 [data-portal-scene] 目前是静态占位；以后的场景引擎挂载到同一个节点。
+ * - 背景：Endless Valley 场景引擎（js/endless-valley.js）挂载到 [data-portal-scene]。
+ *   第一次显示主页时才创建（About / Activity 直接打开时不花这份开销），离开主页时停用、回来时按当前时间重画。
+ *   画出第一帧后给容器加 .is-live，占位 SVG 淡出；引擎不可用时保留占位插画。
  * ============================================================= */
 (() => {
   "use strict";
@@ -63,6 +65,33 @@
   document.addEventListener("visibilitychange", tick);
   window.addEventListener("pageshow", tick);
   window.addEventListener("y181:pagechange", tick);
+
+  /* ---------- 背景场景 ---------- */
+  const sceneEl = portal.querySelector("[data-portal-scene]");
+  let scene = null;
+
+  function syncScene() {
+    const home = root.dataset.page === "home";
+    if (scene) {
+      scene.setActive(home);
+      return;
+    }
+    if (!home || !sceneEl || !window.EndlessValley || !window.ResizeObserver) return;
+    try {
+      sceneEl.addEventListener("scene:render", () => sceneEl.classList.add("is-live"), { once: true });
+      scene = new window.EndlessValley.SceneEngine({ container: sceneEl, seed: "endless-valley", quality: "auto" });
+      scene.start();
+    } catch (error) {
+      // 场景出错时保留占位插画，门户其余部分照常
+      console.warn("[portal] Endless Valley 场景未能启动", error);
+      scene?.destroy?.();
+      scene = null;
+      sceneEl.classList.remove("is-live");
+    }
+  }
+
+  window.addEventListener("y181:pagechange", syncScene);
+  syncScene();
 
   /* ---------- 子站入口 ---------- */
   const sites = window.y181Sites || {};
