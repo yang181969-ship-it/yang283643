@@ -24,44 +24,6 @@
     },
     growth: [],
     recentChanges: [],
-    activity: [
-      { date: "2026-04-07", count: 0 },
-      { date: "2026-04-08", count: 1 },
-      { date: "2026-04-09", count: 2 },
-      { date: "2026-04-10", count: 0 },
-      { date: "2026-04-11", count: 1 },
-      { date: "2026-04-12", count: 2 },
-      { date: "2026-04-13", count: 1 },
-      { date: "2026-04-14", count: 0 },
-      { date: "2026-04-15", count: 3 },
-      { date: "2026-04-16", count: 1 },
-      { date: "2026-04-17", count: 0 },
-      { date: "2026-04-18", count: 2 },
-      { date: "2026-04-19", count: 1 },
-      { date: "2026-04-20", count: 1 },
-      { date: "2026-04-21", count: 3 },
-      { date: "2026-04-22", count: 0 },
-      { date: "2026-04-23", count: 1 },
-      { date: "2026-04-24", count: 2 },
-      { date: "2026-04-25", count: 1 },
-      { date: "2026-04-26", count: 0 },
-      { date: "2026-04-27", count: 2 },
-      { date: "2026-04-28", count: 1 },
-      { date: "2026-04-29", count: 3 },
-      { date: "2026-04-30", count: 0 },
-      { date: "2026-05-01", count: 1 },
-      { date: "2026-05-02", count: 2 },
-      { date: "2026-05-03", count: 1 },
-      { date: "2026-05-04", count: 0 },
-      { date: "2026-05-05", count: 2 },
-      { date: "2026-05-06", count: 3 },
-    ],
-    categories: [
-      { name: "笔记", value: 18 },
-      { name: "动漫", value: 14 },
-      { name: "画廊", value: 9 },
-      { name: "更新", value: 7 },
-    ],
     archive: {
       siteBirthday: "2026年4月13日",
       lastUpdated: "--",
@@ -121,33 +83,25 @@
     return el;
   }
 
-  function changeTargetPage(item) {
-    const pageByType = {
-      更新: "update",
-      笔记: "notes",
-      动漫: "anime",
-      画廊: "gallery",
-      数据: "stats",
-      关于: "about",
-      首页: "home",
-    };
-    pageByType["音乐"] = "home";
-    pageByType["动漫"] = "anime";
-    pageByType["画廊"] = "gallery";
-    pageByType["图片"] = "gallery";
-    pageByType["笔记"] = "notes";
-    pageByType["更新"] = "update";
-    return item.page || pageByType[item.type] || "update";
+  // 「最近变化」的链接:笔记 → Blog 子站;更新 → 动态页里对应的那一条(按日期 + 标题在更新索引里找);
+  // 其余 → 动态页。站内链接由 js/about.js 原地切换,子站链接正常跳转。
+  function changeHref(item, updateTokens) {
+    if (item.href) return item.href;
+    if (item.type === "笔记" || item.page === "notes") {
+      return window.y181Sites?.blog?.url || "https://blog.yang181969.com";
+    }
+    const token = updateTokens.get(`${item.date}|${item.title}`);
+    return token ? `index.html?page=activity&update=${encodeURIComponent(token)}` : "index.html?page=activity";
   }
 
-  // 统计、更新属于动态页(?page=activity);其余旧页面名由 main.js 规范化
-  const ACTIVITY_PAGES = { stats: true, update: true, activity: true };
-
-  function pageHref(page) {
-    if (page === "home") return "index.html";
-    if (ACTIVITY_PAGES[page]) return "index.html?page=activity";
-    if (page === "about") return "index.html?page=about";
-    return `index.html?page=${encodeURIComponent(page)}`;
+  // 更新索引 → Map<"日期|标题", 路由标识>;索引不可用时返回空表,链接退回动态页列表
+  function loadUpdateTokens() {
+    return window.loadUpdatesIndex()
+      .then(items => new Map((Array.isArray(items) ? items : []).map(item => [
+        `${item.date}|${item.title}`,
+        String(item.file || "").split("/").pop().replace(/\.md$/i, ""),
+      ])))
+      .catch(() => new Map());
   }
 
   function formatShortDate(value) {
@@ -228,14 +182,14 @@
 
   async function loadStatsPayload() {
     try {
-      const data = await loadJson("data/stats.json");
+      const [data, updateTokens] = await Promise.all([loadJson("data/stats.json"), loadUpdateTokens()]);
       const changes = Array.isArray(data.recentChanges)
         ? data.recentChanges
         : [];
 
       if (changes.length) {
         statsData.recentChanges = changes;
-        renderRecentChanges();
+        renderRecentChanges(updateTokens);
       }
 
       const groups = data?.dataCenter?.groups;
@@ -440,34 +394,20 @@
     host.replaceChildren(svg);
   }
 
-  function renderRecentChanges() {
+  function renderRecentChanges(updateTokens = new Map()) {
     const list = document.querySelector("[data-stats-recent]");
     if (!list) return;
 
-    list.innerHTML = statsData.recentChanges.slice(0, RECENT_CHANGES_LIMIT).map(item => {
-      const page = changeTargetPage(item);
-      const href = item.href || pageHref(page);
-      return `
-      <li class="stats-change-item" data-type="${escapeHTML(item.type)}" data-page="${escapeHTML(page)}">
-        <a class="stats-change-link" href="${escapeHTML(href)}" data-stats-change-link data-stats-page="${escapeHTML(page)}">
+    list.innerHTML = statsData.recentChanges.slice(0, RECENT_CHANGES_LIMIT).map(item => `
+      <li class="stats-change-item" data-type="${escapeHTML(item.type)}">
+        <a class="stats-change-link" href="${escapeHTML(changeHref(item, updateTokens))}">
           <time>${escapeHTML(formatShortDate(item.date))}</time>
           <span class="stats-change-dot" aria-hidden="true"></span>
           <span class="stats-change-title">${escapeHTML(item.title)}</span>
           <span class="stats-change-type">${escapeHTML(item.type)}</span>
         </a>
       </li>
-    `;
-    }).join("");
-
-    list.querySelectorAll("[data-stats-change-link]").forEach(link => {
-      link.addEventListener("click", event => {
-        const page = link.dataset.statsPage;
-        if (!page) return;
-        if (typeof window._loadPage !== "function") return;
-        event.preventDefault();
-        window._loadPage(page, true);
-      });
-    });
+    `).join("");
   }
 
   function normalizeDataCenterGroups(groups) {
@@ -775,18 +715,11 @@
       .flatMap(item => String(item || "").replace(/CSS\/SCSS/g, "CSS · SCSS").split("·"))
       .map(item => item.trim())
       .filter(Boolean);
-    const statusItems = Array.isArray(archive.status) && archive.status.length
-      ? archive.status
-      : [
-          { label: "内容统计", value: "自动生成", type: "auto" },
-          { label: "移动端适配", value: "优化中", type: "progress" },
-          { label: "数据中心", value: "已启用", type: "enabled" },
-        ];
-    const normalizedStatusItems = statusItems.map(item => ({
-      label: item.label,
-      value: item.value,
-      type: String(item.type || "enabled").replace(/[^a-z0-9_-]/gi, "") || "enabled",
-    }));
+    const statusItems = [
+      { label: "内容统计", value: "自动生成", type: "auto" },
+      { label: "移动端适配", value: "优化中", type: "progress" },
+      { label: "数据中心", value: "已启用", type: "enabled" },
+    ];
 
     host.innerHTML = `
       <section class="stats-archive-section">
@@ -811,7 +744,7 @@
       <section class="stats-archive-section stats-archive-section--status">
         <h3 class="stats-archive-section-title">运行状态</h3>
         <div class="stats-archive-status-list">
-          ${normalizedStatusItems.map(item => `
+          ${statusItems.map(item => `
             <div class="stats-archive-status-row">
               <span class="stats-archive-status-name">${escapeHTML(item.label)}</span>
               <span class="stats-archive-status-badge is-${item.type}">${escapeHTML(item.value)}</span>

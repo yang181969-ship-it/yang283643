@@ -1,30 +1,17 @@
-// Shared shell and native top-layer tool panels. Included in Critical CSS too.
-// Single source for the space the shell occupies; .layout, sticky content, floating buttons and the
-// search panel only read these. Breakpoint: CSS viewport ≤900px mobile, ≥901px desktop.
+// Shared shell buttons and native top-layer tool panels. Included in Critical CSS too.
+// The page bar itself lives in _site-bar.scss. Breakpoint: CSS viewport ≤900px mobile, ≥901px desktop.
 //   --safe-*             system safe areas, counted exactly once (here). The viewport meta has no
 //                        viewport-fit=cover, so browsers lay the page out inside the safe area and report 0;
 //                        the env() terms only take effect if that ever changes.
-//   --sidebar-space      desktop rail width (68px collapsed / 192px expanded)
-//   --rail-inset         desktop rail distance from the viewport's left/top/bottom edges and from the content column
-//   --shell-top-visible  height the mobile toolbar currently covers, excluding the safe area
-//   --shell-top-space    padding above the first card at scrollTop 0 (never changes with toolbar visibility)
-//   --shell-sticky-top   where sticky page elements stop, below whatever is currently covering the top
-//   --tabbar-w           mobile bottom navigation width, centered
-//   --tabbar-clear       distance from the bottom navigation's top edge to the viewport bottom (S + 8 + 62); 0 on desktop
 :root {
   --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px); --safe-right: env(safe-area-inset-right, 0px);
-  --sidebar-space: 68px; --rail-inset: 16px; --rail-radius: 22px;
-  --shell-top-visible: 0px; --shell-top-space: 0px; --shell-sticky-top: 0px;
-  --toolbar-h: 56px; --toolbar-radius: 18px;
-  --tabbar-h: 62px; --tabbar-gap: 8px; --tabbar-radius: 20px; --tabbar-clear: 0px;
 }
-:root[data-sidebar-pinned="true"] { --sidebar-space: 192px; }
 // Shared tool-panel tokens: one radius / spacing / close button / motion scale for every widget panel.
 //   --tool-pad          content padding (sides + bottom)
 //   --tool-close-inset  distance of the close button from the panel's top and right edge
 :root {
-  --tool-radius: 24px; --tool-radius-inner: 18px;
+  --tool-radius: 24px;
   --tool-pad: 20px; --tool-close: 36px; --tool-close-inset: 14px;
   --tool-dur: 200ms; --tool-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --tool-ring: 0 0 0 3px hsla(var(--primary-hue), 80%, 60%, 0.18);
@@ -153,14 +140,6 @@
 }
 
 @media (max-width: 900px) {
-  :root {
-    --sidebar-space: 0px; --shell-top-visible: var(--toolbar-h);
-    --shell-top-space: calc(var(--toolbar-h) + var(--safe-top));
-    --shell-sticky-top: calc(var(--shell-top-visible) + var(--safe-top));
-    // Bottom navigation: ≥12px from each side (clear of side safe areas), capped at 480px and centered.
-    --tabbar-w: min(calc(100vw - 24px - 2 * max(var(--safe-left), var(--safe-right))), 480px);
-    --tabbar-clear: calc(var(--safe-bottom) + var(--tabbar-gap) + var(--tabbar-h));
-  }
   // Mobile panels: centered floating cards, never full screen; per-panel sizes live in each widget file.
   :root { --tool-pad: 16px; --tool-close-inset: 12px; }
   .tool-dialog:where(:not(.tool-dialog--popover)) {
@@ -183,5 +162,5 @@
   @media (max-height: 560px) { .tool-dialog:where(:not(.tool-dialog--popover)) { max-height: var(--tool-safe-h); } }
 }
 @media (prefers-reduced-motion: reduce) {
-  .layout, .tool-dialog, .tool-dialog *, .tool-dialog::backdrop { transition: none !important; animation: none !important; }
+  .tool-dialog, .tool-dialog *, .tool-dialog::backdrop { transition: none !important; animation: none !important; }
 }

@@ -310,7 +310,7 @@ function getUpdateHost() {
 function getUpdateScroller() {
   return window.matchMedia('(max-width: 900px)').matches
     ? document.querySelector('.layout')
-    : document.querySelector('.page-card, .content-scroll');
+    : document.querySelector('.page-card');
 }
 
 function updateScrollBehavior() {
@@ -328,11 +328,6 @@ function canCommitUpdateDetail(host, token, request) {
     if (!about || about.tab !== 'activity' || about.update !== token) return false;
   }
   return true;
-}
-
-// 作废尚未落地的详情（切离更新分区时由 js/about.js 调用），不改动 DOM
-function cancelUpdateDetail() {
-  updateDetailRequest += 1;
 }
 
 function requestCloseUpdateDetail() {
@@ -430,10 +425,6 @@ function closeUpdateDetail() {
   }
 }
 
-function isUpdateDetailOpen() {
-  return Boolean(getUpdateHost()?.querySelector('.update-detail-page'));
-}
-
 /* =============================================================
  * 列表渲染:状态机 + DOM
  * ============================================================= */
@@ -458,35 +449,16 @@ function loadUpdatesIndex() {
 }
 
 async function fetchUpdatesIndex() {
-
-  // 兼容 GitHub Pages、自定义域名、本地 Live Server，以及被 SPA 注入后的相对路径。
-  const candidates = [
-    'data/updates-index.json',
-    './data/updates-index.json',
-    new URL('data/updates-index.json', window.location.href).pathname,
-    // 兜底：有些时候 updates-index.json 会被误放在项目根目录
-    'updates-index.json',
-    './updates-index.json',
-    new URL('updates-index.json', window.location.href).pathname,
-  ];
-
-  let res = null;
-  let lastErr = null;
-  for (const url of [...new Set(candidates)]) {
-    try {
-      res = await fetch(url, { cache: 'no-cache' });
-      if (res.ok) {
-        console.info(`[update] 已加载更新索引：${url}`);
-        break;
-      }
-      lastErr = new Error(`${url} 返回 ${res.status}`);
-    } catch (err) {
-      lastErr = err;
-    }
+  // 页面只有根目录的 index.html 一个入口，相对路径即可
+  const url = 'data/updates-index.json';
+  let res;
+  try {
+    res = await fetch(url, { cache: 'no-cache' });
+  } catch (err) {
+    throw new Error(`updates-index.json 加载失败：${err.message || '网络错误'}`);
   }
-
-  if (!res || !res.ok) {
-    throw new Error(`updates-index.json 加载失败：${lastErr?.message || '未知错误'}`);
+  if (!res.ok) {
+    throw new Error(`updates-index.json 加载失败：${url} 返回 ${res.status}`);
   }
 
   const items = await res.json();
@@ -1071,12 +1043,11 @@ function scrollToUpdateAndFlash(dateStr) {
  * ============================================================= */
 const updateInitTasks = new WeakMap(); // .update-page 元素 → 进行中的初始化
 
-function initUpdatePage(options = {}) {
-  const force = !!options.force;
+function initUpdatePage() {
   const listEl = document.getElementById('update-list');
   const page = listEl?.closest('.update-page');
   if (!listEl || !page) return Promise.resolve(false);
-  if (!force && page.dataset.updateInitialized === '1') return Promise.resolve(true);
+  if (page.dataset.updateInitialized === '1') return Promise.resolve(true);
   if (updateInitTasks.has(page)) return updateInitTasks.get(page);
 
   const task = (async () => {
@@ -1115,20 +1086,6 @@ function initUpdatePage(options = {}) {
 }
 
 window.initUpdatePage = initUpdatePage;
-window.forceInitUpdatePage = () => initUpdatePage({ force: true });
 window.openUpdateDetail = openUpdateDetail;
 window.closeUpdateDetail = closeUpdateDetail;
-window.cancelUpdateDetail = cancelUpdateDetail;
-window.isUpdateDetailOpen = isUpdateDetailOpen;
 window.loadUpdatesIndex = loadUpdatesIndex;
-window.__updateDebug = () => ({
-  hasMain: !!document.getElementById('main-content'),
-  hasPage: !!document.querySelector('.update-page'),
-  hasList: !!document.getElementById('update-list'),
-  detailOpen: isUpdateDetailOpen(),
-  latestText: document.querySelector('[data-stat="latest"]')?.textContent,
-  totalText: document.querySelector('[data-stat="total"]')?.textContent,
-  itemCount: updateState.items.length,
-  listChildren: document.getElementById('update-list')?.children.length || 0,
-  initialized: document.querySelector('.update-page')?.dataset.updateInitialized || '',
-});

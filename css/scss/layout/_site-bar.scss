@@ -1,27 +1,16 @@
 // ============================================================
 // 页面工具栏 .site-bar(About / 动态页)—— 取代原来的侧栏与移动端顶栏、底栏
 // 左上:「← Ethan Xu」回主页;右上:音乐、外观设置。主页(全屏门户)不显示。
-// 侧栏 / 底栏不再存在:把 _shell.scss 里它们占用的空间变量归零,.layout 自然变成单列。
-// 本文件在 _shell.scss 之后加载(Critical CSS 同样如此),同优先级的变量以这里为准。
 // ============================================================
 
-:root,
-:root[data-sidebar-pinned="true"] {
-  --sidebar-space: 0px;
-  --rail-inset: 0px;
+:root {
   --bar-h: 44px;
   --bar-top: calc(var(--safe-top) + 12px);
-  // 吸顶元素停在工具栏下方
-  --shell-sticky-top: calc(var(--bar-top) + var(--bar-h) + 8px);
 }
 
 @media (max-width: 900px) {
   :root {
-    --shell-top-visible: 0px;
-    --shell-top-space: 0px;
-    --tabbar-clear: 0px;
     --bar-top: calc(var(--safe-top) + 8px);
-    --shell-sticky-top: calc(var(--bar-top) + var(--bar-h) + 8px);
   }
 }
 

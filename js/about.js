@@ -52,19 +52,9 @@
     return update ? { tab, update } : { tab, update: "" };
   }
 
-  function readUrl() {
-    if (typeof window._aboutParamsFromUrl === "function") return window._aboutParamsFromUrl();
-    const params = new URLSearchParams(window.location.search);
-    return { tab: params.get("page") === "activity" ? "activity" : "overview", update: params.get("update") || "" };
-  }
-
-  function aboutUrl(s) {
-    if (typeof window._aboutUrl === "function") return window._aboutUrl(s);
-    if (s.tab !== "activity") return "index.html?page=about";
-    const params = new URLSearchParams({ page: "activity" });
-    if (s.update) params.set("update", s.update);
-    return `index.html?${params}`;
-  }
+  // 地址的解析与生成只在 main.js 一处（它在本控制器之前加载）
+  const readUrl = () => window._aboutParamsFromUrl();
+  const aboutUrl = (s) => window._aboutUrl(s);
 
   /* =============================================================
    * 路由：go 写地址（与当前一致时不写历史），apply 把状态落到 DOM
@@ -110,9 +100,6 @@
   function apply(next) {
     const prev = state;
     state = next;
-    root.dataset.aboutCurrent = next.tab;
-    if (typeof window._syncAboutTab === "function") window._syncAboutTab(next.tab);
-    else document.documentElement.dataset.aboutSection = next.tab;
 
     if (next.tab === "overview") {
       renderOverview();
@@ -152,9 +139,7 @@
 
   function loadFragment(file, selector) {
     if (!fragments.has(file)) {
-      const fetchHtml = typeof window._fetchPageHtml === "function"
-        ? window._fetchPageHtml(file)
-        : Promise.reject(new Error("main.js 未就绪"));
+      const fetchHtml = window._fetchPageHtml(file);
       fragments.set(file, fetchHtml.then((html) => {
         const template = document.createElement("template");
         template.innerHTML = html;
@@ -226,12 +211,9 @@
     const alive = () => id === mountId && isMounted();
     const slot = (name) => $(`[data-about-slot="${name}"]`);
 
-    const loadMeta = typeof window.y181Json === "function"
-      ? window.y181Json("data/site-meta.json")
-      : fetch("data/site-meta.json", { cache: "no-cache" }).then((res) => res.json());
-    const loadUpdates = typeof window.loadUpdatesIndex === "function"
-      ? window.loadUpdatesIndex()
-      : fetch("data/updates-index.json", { cache: "no-cache" }).then((res) => res.json());
+    // y181Json 来自 main.js,loadUpdatesIndex 来自 update.js,两者都在本控制器之前加载
+    const loadMeta = window.y181Json("data/site-meta.json");
+    const loadUpdates = window.loadUpdatesIndex();
 
     Promise.all([loadMeta.catch(() => null), loadUpdates.catch(() => null)]).then(([meta, updates]) => {
       if (!alive()) return;
@@ -250,8 +232,8 @@
   }
 
   function renderStatsEntry(meta, updates) {
-    // 与主页「站点速览」、统计分区共用 main.js 的 y181SiteDays(访客本地日历日)
-    const days = (typeof window.y181SiteDays === "function" ? window.y181SiteDays(meta.siteBirthday) : null) ?? "--";
+    // 与统计分区共用 main.js 的 y181SiteDays(访客本地日历日)
+    const days = window.y181SiteDays(meta.siteBirthday) ?? "--";
     const metrics = [
       ["笔记", meta.totals?.notes],
       ["内容总数", meta.totalContent],

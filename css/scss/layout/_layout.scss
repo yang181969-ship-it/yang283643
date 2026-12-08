@@ -1,43 +1,27 @@
 // ============================================================
 // 网站总体布局
-// 桌面(≥901px):悬浮侧栏纸片 + 正文列两列 grid;正文列自己滚动。
-// 移动(≤900px):.layout 是唯一滚动容器,顶部给工具栏、底部给悬浮底栏让位。
-// shell 占用的空间(侧栏宽度、顶栏/底栏避让)统一在 _shell.scss 定义,这里只负责应用。
+// 桌面(≥901px):.layout 占满视口,内部只有一列页面容器 .page-card,由它自己滚动。
+// 移动(≤900px):.layout 是唯一滚动容器。顶部工具栏 .site-bar 是 fixed,不占位置(见 _site-bar.scss)。
 // ============================================================
 
 @use '../abstracts/variables' as *;
 @use '../abstracts/mixins' as *;
 
 // ============================================================
-// .layout —— 两列 grid:左列 = 侧栏纸片(68px / 192px),与视口左缘、正文列各隔 --rail-inset
+// .layout —— 单列 grid,唯一的格子是页面容器
 // ============================================================
 .layout {
   display: grid;
-  grid-template-columns: var(--sidebar-space, 68px) minmax(0, 1fr);
-  // 与侧栏宽度动画同步,展开/收起时主内容一起让位,而不是瞬间跳变
-  transition: grid-template-columns 220ms var(--ease-glass);
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
-  grid-template-areas:
-    "rail page";
   height: 100dvh;
   overflow: hidden;
-  gap: var(--rail-inset, 16px);
-  padding: 0 0 0 var(--rail-inset, 16px);
-}
-
-// ---------- 左侧侧栏:外观与内部结构见 _shell.scss ----------
-.rail {
-  grid-area: rail;
-  min-width: 0;
-  min-height: 0;
 }
 
 // ============================================================
-// 右侧页面容器
+// 页面容器
 // ============================================================
-.page-card,
-.content-scroll {
-  grid-area: page;
+.page-card {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -87,7 +71,7 @@ footer {
 }
 
 // ============================================================
-// 响应式:平板及以下 —— 整页统一滚动 + tab bar 底部留白(D3)
+// 响应式:平板及以下 —— 整页统一滚动
 // ============================================================
 @include laptop {
   html,
@@ -107,10 +91,9 @@ footer {
     }
     gap: 0;
 
-    // 顶部给工具栏让位(初始占位,不随工具栏显隐变化),底部给悬浮底栏让位并多留 8px 间隙,
-    // 页脚滚到底时完整停在底栏上方;底栏避让只在这里加一次(main 不再叠加),数值统一在 _shell.scss 计算
-    padding: var(--shell-top-space, 0px) 0 calc(var(--tabbar-clear, 0px) + var(--tabbar-gap, 0px));
-    scroll-padding-top: calc(var(--shell-top-space, 0px) + 6px);
+    // 页脚下方留 8px;工具栏让位由 main 的 padding-top 负责(见 _site-bar.scss)
+    padding: 0 0 8px;
+    scroll-padding-top: 6px;
 
     @supports (scrollbar-width: none) {
       scrollbar-width: none;
@@ -118,12 +101,7 @@ footer {
     &::-webkit-scrollbar { display: none; }
   }
 
-  .layout > header {
-    flex-shrink: 0;
-  }
-
-  .page-card,
-  .content-scroll {
+  .page-card {
     flex: 1 0 auto;
     min-height: 0;
     overflow: visible;
@@ -133,15 +111,12 @@ footer {
   main {
     max-width: 100%;
   }
-
-  // 浮动按钮避让底栏的定位统一在 components/_floating-btns.scss
 }
 
 // ============================================================
 // 主滚动容器隐藏滚动条
 // ============================================================
 .page-card,
-.content-scroll,
 main {
   @supports (scrollbar-width: none) {
     scrollbar-width: none;

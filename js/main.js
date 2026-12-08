@@ -82,32 +82,8 @@ document.addEventListener("DOMContentLoaded", () => {
    * about 与 activity 共用 js/about.js 这一个页面控制器（AboutPage），
    * 状态 { tab: "overview" | "activity", update }：overview 对应 about，activity 对应 activity。
    * ----------------------------------------------------------- */
-  let homeContent = null;          // 主页 #main-content 骨架（门户本身不在里面）
-  let homeContentPromise = null;
-
   function stripInjectedDevServerScripts(html) {
     return html.replace(/<!-- Code injected by live-server -->\s*<script\b[\s\S]*?<\/script>/gi, "");
-  }
-
-  async function getHomeContent() {
-    if (homeContent !== null) return homeContent;
-    if (homeContentPromise) return homeContentPromise;
-
-    homeContentPromise = fetch("index.html")
-      .then(res => res.text())
-      .then(html => {
-        const doc = new DOMParser().parseFromString(stripInjectedDevServerScripts(html), "text/html");
-        const originalMain = doc.querySelector("#main-content");
-        homeContent = originalMain ? originalMain.innerHTML : "";
-        return homeContent;
-      })
-      .catch(err => {
-        console.error("加载主页骨架失败：", err);
-        homeContent = "";
-        return "";
-      });
-
-    return homeContentPromise;
   }
 
   // 片段缓存：按文件缓存 #main-content 的内容（动态页的统计 / 更新也从这里取原页面骨架）
@@ -172,10 +148,6 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   window._aboutUrl = aboutUrl;
   window._aboutParamsFromUrl = aboutParamsFromUrl;
-  // 兼容 about.js 旧接口：分区切换时同步 data-about-section（CSS 读取）
-  window._syncAboutTab = (tab) => {
-    document.documentElement.dataset.aboutSection = normalizeAbout({ tab }).tab;
-  };
 
   function getPageFromHref(href) {
     if (!href) return null;
@@ -313,7 +285,6 @@ document.addEventListener("DOMContentLoaded", () => {
       const about = normalizeAbout(options.about || (options.preserveAbout ? aboutParamsFromUrl() : { tab: page === "activity" ? "activity" : "overview" }));
       options = { ...options, about };
       page = aboutPageOf(about);
-      document.documentElement.dataset.aboutSection = about.tab;
       // 已挂载的就是这个骨架：只切换状态（动态页内打开 / 关闭单条更新），不重新加载
       if (window.AboutPage?.isMounted() && window.AboutPage.canShow?.(about.tab)) {
         syncCurrentPage(page);
@@ -329,10 +300,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     document.documentElement.classList.remove("is-modal-open");
 
+    // 主页是 #main-content 之外的全屏门户：这里只清空内容区
     if (page === "home") {
-      const html = await getHomeContent();
-      if (request !== routeRequest) return;
-      main.innerHTML = html;
+      main.innerHTML = "";
       afterPageLoad("home", push, options, request);
       return;
     }
@@ -389,7 +359,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (isInfoPage(page)) {
       const about = aboutParamsFromUrl();
-      document.documentElement.dataset.aboutSection = about.tab;
       if (window.AboutPage?.isMounted() && window.AboutPage.canShow?.(about.tab)) {
         syncCurrentPage(page);
         window.AboutPage.syncFromUrl();
@@ -404,24 +373,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const initialParams = new URLSearchParams(window.location.search);
   const initialPage = getCurrentPageFromUrl();
-  if (isInfoPage(initialPage)) {
-    document.documentElement.dataset.aboutSection = aboutParamsFromUrl().tab;
-  }
   syncCurrentPage(initialPage);
 
   if (initialPage !== "home") {
-    // 在替换 DOM 之前先把原始主页骨架缓存下来
-    if (homeContent === null && main.querySelector(".home-page")) {
-      homeContent = main.innerHTML;
-    }
     loadPage(initialPage, false, {
       preserveUpdate: initialParams.has("update"),
       preserveAbout: isInfoPage(initialPage),
     });
   } else {
-    if (homeContent === null) {
-      homeContent = main.innerHTML;
-    }
     // 门户自身的调试参数（如以后背景引擎的 ?debug=1）保留在地址里
     history.replaceState({ page: "home" }, "", `index.html${initialParams.has("page") ? "" : window.location.search}`);
   }
@@ -436,7 +395,7 @@ function initFloatingBtns() {
 
   function getScrollContainer() {
     const layout = document.querySelector(".layout");
-    const pageScroller = document.querySelector(".content-scroll, .page-card");
+    const pageScroller = document.querySelector(".page-card");
 
     // Mobile layout scrolls on .layout; desktop/detail views scroll in the page pane.
     if (mobileQuery.matches && layout) return layout;
@@ -610,15 +569,6 @@ document.addEventListener("DOMContentLoaded", initFloatingBtns);
 
     // ---- 初始化：用 slider 当前值渲染一次 ----
     render(slider.value);
-
-    // ---- 保险：主题面板打开时再刷一次（有些逻辑可能在面板打开时才读值）----
-    var themePanel = document.getElementById('theme-panel');
-    if (themePanel) {
-      var observer = new MutationObserver(function () {
-        if (themePanel.classList.contains('show')) render(slider.value);
-      });
-      observer.observe(themePanel, { attributes: true, attributeFilter: ['class'] });
-    }
   }
 
   if (document.readyState === 'loading') {

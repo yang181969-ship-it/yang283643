@@ -26,11 +26,6 @@
   --update-fix-soft:          hsla(28, 80%, 60%, 0.18);
 }
 
-// 5 个细分 tag 归到 3 大类色
-$tag-feature: ('feature');
-$tag-fix:     ('fix');
-$tag-opt:     ('visual', 'perf', 'mobile');
-
 // ============================================================
 // 页面外壳
 // ============================================================
@@ -231,23 +226,6 @@ $tag-opt:     ('visual', 'perf', 'mobile');
     width: 14px;
     height: 14px;
   }
-}
-
-.update-sort-select {
-  border: none;
-  background: transparent;
-  color: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  padding-right: 4px;
-  font-family: inherit;
-
-  &:focus { outline: none; }
-
-  // 隐藏原生箭头(我们用 svg 代替)
-  appearance: none;
-  -webkit-appearance: none;
 }
 
 // ============================================================

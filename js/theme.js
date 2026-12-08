@@ -53,7 +53,6 @@
     if (names.includes("gridOpacity")) root.style.setProperty("--paper-grid-alpha", (state.gridOpacity / 100).toFixed(2));
   }
   apply(Object.keys(DEFAULTS));
-  root.removeAttribute("data-glow");
 
   // 只接受合法值;改变了的项立即应用、写入存储并广播 theme:change
   function set(patch) {
@@ -80,16 +79,13 @@
     // 跟随系统时,系统明暗变化只重新解析 data-theme,不写存储
     refreshMode: () => { apply(["mode"]); document.dispatchEvent(new CustomEvent("theme:change", { detail: { kind: "mode", changed: ["mode"] } })); },
   };
-  // 兼容旧调用方
-  window.__applyMode = mode => set({ mode });
 })();
 
 document.addEventListener("DOMContentLoaded", () => {
   const theme = window.siteTheme;
   const dialog = document.getElementById("tool-theme");
-  const themePanel = document.getElementById("theme-panel");
   const hueSlider = document.getElementById("hue-slider");
-  if (!theme || !dialog || !themePanel || !hueSlider) return;
+  if (!theme || !dialog || !hueSlider) return;
 
   const modeBtns = dialog.querySelectorAll(".theme-mode-btn");
   const presetBtns = dialog.querySelectorAll(".theme-preset");
@@ -236,13 +232,11 @@ document.addEventListener("DOMContentLoaded", () => {
   window.addEventListener("site-panel:open", event => {
     if (event.detail?.key !== "theme") return;
     syncAll();
-    themePanel.classList.add("show");
   });
   window.addEventListener("site-panel:close", event => {
     if (event.detail?.key !== "theme") return;
     preview.cancel();
     sheet.reset();
-    themePanel.classList.remove("show");
   });
 
   /* ===== 主题分页 ===== */
