@@ -12,7 +12,7 @@
 // 默认 section 卡片规则：section 如果没有任何 "no-card/hero" 类,就自动套卡片
 // 静态信息卡片:只有纸张材质,不整体上浮
 // 工具弹窗(.tool-dialog)内的 section 自带面板样式,不套通用卡片。
-section:not(.no-card):not(.tool-dialog section):not(.about-hero):not(.update-hero) {
+section:not(.no-card):not(.tool-dialog section):not(.update-hero) {
   @include card-surface;
   padding: 24px;
 }
@@ -42,7 +42,7 @@ section:not(.no-card):not(.tool-dialog section):not(.about-hero):not(.update-her
   .card,
   .update-card,
   .update-detail-card,
-  section:not(.no-card):not(.tool-dialog section):not(.about-hero):not(.update-hero) {
+  section:not(.no-card):not(.tool-dialog section):not(.update-hero) {
     padding: 20px;
     border-radius: var(--radius-card);
   }
@@ -52,7 +52,7 @@ section:not(.no-card):not(.tool-dialog section):not(.about-hero):not(.update-her
   .card,
   .update-card,
   .update-detail-card,
-  section:not(.no-card):not(.tool-dialog section):not(.about-hero):not(.update-hero) {
+  section:not(.no-card):not(.tool-dialog section):not(.update-hero) {
     padding: 18px;
   }
 }

@@ -1,22 +1,20 @@
 /* =============================================================
- * js/about.js —— About（系列介绍）与 Activity（网页动态）共用的页面控制器
+ * js/about.js —— Activity（网页动态）的页面控制器（沿用 About 时期的文件名与 AboutPage 接口）
  *
  * 状态全部来自 URL，由 main.js 的 _aboutUrl / _aboutParamsFromUrl 解析：
- *   overview  ?page=about                   html/about.html：整个网站系列的介绍、技术说明与声明
  *   activity  ?page=activity[&update=…]     html/activity.html：更新时间线
  *   update=…  单条更新详情（在更新区内与列表切换，标识即 content/updates/<标识>.md）
  * 更新时间线不在 activity.html 里复制标记：首次进入时取 html/update.html 的原骨架挂载，交给 js/update.js。
- * （站点统计分区已于 2026-12 删除，等待重构。）
+ * （About 页与站点统计分区已于 2026-12 删除；统计等待重构。）
  *
  * 生命周期：main.js 每次把骨架放进 #main-content 后调用 initAboutPage()。
  * 所有监听都绑定在本次挂载的 DOM 上（委托），离开页面随 DOM 一起销毁，不会叠加。
- * 目标状态属于另一份骨架（About ↔ Activity）时交给 main.js 重新加载。
  * 异步结果晚到（已离开页面，或页面已被重新挂载）时直接丢弃。
  * ============================================================= */
 (() => {
   "use strict";
 
-  const TABS = ["overview", "activity"];
+  const TABS = ["activity"];
   const SOURCES = {
     update: { file: "html/update.html", selector: ".update-page" },
   };
@@ -27,7 +25,6 @@
   let state = null;
   let mountId = 0;          // 每次挂载递增；异步回调据此判断结果是否过期
   let pending = {};         // 本次挂载中正在进行的分区挂载（tab → Promise）
-  let overviewRendered = false;
 
   const isMounted = () => Boolean(root && root.isConnected);
   const $ = (selector) => root.querySelector(selector);
@@ -40,15 +37,9 @@
       .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
 
-  function parseDate(value) {
-    const m = String(value || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
-    return m ? { y: m[1], m: m[2], d: m[3], iso: m[0] } : null;
-  }
-
   function normalize(raw = {}) {
-    const tab = ["activity", "stats", "update"].includes(raw.tab) ? "activity" : "overview";
-    const update = tab === "activity" && /^[\w.-]{1,120}$/.test(raw.update || "") ? raw.update : "";
-    return update ? { tab, update } : { tab, update: "" };
+    const update = /^[\w.-]{1,120}$/.test(raw.update || "") ? raw.update : "";
+    return { tab: "activity", update };
   }
 
   // 地址的解析与生成只在 main.js 一处（它在本控制器之前加载）
@@ -62,7 +53,7 @@
     if (!isMounted()) return;
     const next = normalize(raw);
     if (!canShow(next.tab)) {
-      window._loadPage?.(next.tab === "activity" ? "activity" : "about", push, { about: next });
+      window._loadPage?.("activity", push, { about: next });
       return;
     }
     const url = aboutUrl(next);
@@ -70,7 +61,7 @@
       const about = next.update ? { tab: next.tab, update: next.update } : { tab: next.tab };
       // 从列表打开详情时记下来源：「返回更新列表」直接后退，不叠加历史
       if (push && next.update && state && state.tab === "activity" && !state.update) about.fromList = true;
-      const historyState = { page: next.tab === "activity" ? "activity" : "about", about };
+      const historyState = { page: "activity", about };
       // 新的历史记录 = 新的导航意图：作废 main.js 中尚未完成的跨页请求
       if (push) window._beginNavigation?.();
       if (push) history.pushState(historyState, "", url);
@@ -99,11 +90,6 @@
   function apply(next) {
     const prev = state;
     state = next;
-
-    if (next.tab === "overview") {
-      renderOverview();
-      return;
-    }
 
     // 动态页：更新时间线；打开单条更新时在同一区域显示详情
     const detail = Boolean(next.update);
@@ -191,75 +177,6 @@
   }
 
   /* =============================================================
-   * 概览：站点统计摘要与更新日志两张入口卡
-   * ============================================================= */
-  function renderOverview() {
-    if (overviewRendered) return;
-    overviewRendered = true;
-    const id = mountId;
-    const alive = () => id === mountId && isMounted();
-    const slot = (name) => $(`[data-about-slot="${name}"]`);
-
-    // y181Json 来自 main.js,loadUpdatesIndex 来自 update.js,两者都在本控制器之前加载
-    const loadMeta = window.y181Json("data/site-meta.json");
-    const loadUpdates = window.loadUpdatesIndex();
-
-    Promise.all([loadMeta.catch(() => null), loadUpdates.catch(() => null)]).then(([meta, updates]) => {
-      if (!alive()) return;
-      if (!meta || !Array.isArray(updates)) overviewRendered = false; // 有数据没取到：下次进入概览再试
-      const list = Array.isArray(updates)
-        ? [...updates].sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")))
-        : null;
-
-      slot("stats").innerHTML = meta
-        ? renderStatsEntry(meta, list)
-        : `<p class="about-entry__empty">统计数据暂不可用。</p>`;
-      slot("update").innerHTML = list && list.length
-        ? renderUpdateEntry(list)
-        : `<p class="about-entry__empty">${list ? "还没有更新记录。" : "更新日志暂不可用，可以直接打开更新分区查看。"}</p>`;
-    });
-  }
-
-  function renderStatsEntry(meta, updates) {
-    // 建站天数用 main.js 的 y181SiteDays(访客本地日历日)
-    const days = window.y181SiteDays(meta.siteBirthday) ?? "--";
-    const metrics = [
-      ["笔记", meta.totals?.notes],
-      ["内容总数", meta.totalContent],
-      ["建站天数", days],
-      ["累计更新", updates ? updates.length : meta.totals?.updates],
-    ];
-    return `
-      <dl class="about-entry__metrics">
-        ${metrics.map(([label, value]) => `
-          <div><dt>${esc(label)}</dt><dd>${esc(value ?? "--")}</dd></div>`).join("")}
-      </dl>`;
-  }
-
-  function renderUpdateEntry(list) {
-    const latest = parseDate(list[0].date);
-    const recent = list.slice(0, 2);
-    const token = (item) => String(item.file || "").split("/").pop().replace(/\.md$/i, "");
-    return `
-      <p class="about-entry__lead">
-        最近更新 <time datetime="${esc(latest?.iso || "")}">${esc(latest ? `${latest.y}.${latest.m}.${latest.d}` : "--")}</time>
-        <span aria-hidden="true">·</span> 共 ${esc(list.length)} 条
-      </p>
-      <ul class="about-entry__list">
-        ${recent.map((item) => {
-          const date = parseDate(item.date);
-          return `
-            <li>
-              <a href="${esc(aboutUrl({ tab: "activity", update: token(item) }))}">
-                <time>${esc(date ? `${date.m}-${date.d}` : "--")}</time>
-                <span>${esc(item.title || "未命名更新")}</span>
-              </a>
-            </li>`;
-        }).join("")}
-      </ul>`;
-  }
-
-  /* =============================================================
    * 事件（委托在本次挂载的根节点上）
    * ============================================================= */
   function bind() {
@@ -275,13 +192,13 @@
         return;
       }
 
-      // 站内 About / 动态链接（概览入口卡、最近变化等）：原地切换；修饰键保持默认行为
-      const link = target.closest('a[href^="index.html?page=about"], a[href^="index.html?page=activity"]');
+      // 站内动态链接（最近变化等）：原地切换；修饰键保持默认行为
+      const link = target.closest('a[href^="index.html?page=activity"]');
       if (link && !event.defaultPrevented && event.button === 0
         && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
         event.preventDefault();
         const params = new URLSearchParams(link.getAttribute("href").split("?")[1]);
-        go({ tab: params.get("page") === "activity" ? "activity" : "overview", update: params.get("update") || "" });
+        go({ tab: "activity", update: params.get("update") || "" });
       }
     });
   }
@@ -292,7 +209,7 @@
 
     // 骨架不完整（例如开发服务器截断了文件）时明确报错，而不是留下空白页面
     if (!TABS.some((tab) => next.querySelector(`[data-about-panel="${tab}"]`))) {
-      console.error("About / 动态页骨架不完整：没有找到 [data-about-panel]。请检查 html/about.html、html/activity.html 是否被完整加载。");
+      console.error("动态页骨架不完整：没有找到 [data-about-panel]。请检查 html/activity.html 是否被完整加载。");
       return;
     }
     next.dataset.aboutBound = "1";
@@ -300,7 +217,6 @@
     state = null;
     mountId += 1;
     pending = {};
-    overviewRendered = false;
     bind();
     go(readUrl(), { push: false });
   }

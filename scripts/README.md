@@ -12,8 +12,7 @@
 | `npm run inline:critical` | 把 `css/critical.css` 内联到 `index.html` |
 | `npm run build:all` | 依次执行音乐授权检查、更新索引、站点统计、完整 CSS、critical CSS、critical 内联 |
 | `npm run aggregate:updates` | 扫描更新日志 Markdown,生成更新页索引数据 |
-| `npm run aggregate:stats` | 聚合月度统计快照(统计页已删除,数据继续积累)和 About 概览用的单点指标 |
-| `npm run optimize:portraits` | 处理 About 用到的人像图 |
+| `npm run aggregate:stats` | 聚合月度统计快照和单点指标(统计页与 About 已删除,数据继续积累) |
 | `npm run music:check` | 音乐版权闸门:扫描所有会发布的文件中的音频/歌词,并检查歌单授权元数据;未获人工批准即失败(`build:all` 第一步) |
 | `npm run music:test` | `music:check` 的正反用例测试(临时 Git 仓库,不改动项目) |
 | `npm run music:add -- ...` | **已暂停**:曲库重新整理期间直接报错退出 |
@@ -196,22 +195,7 @@ npm run music:covers
 > **2026-12 主站清理**:笔记 / Life / 画廊 / 动漫 / 旧主页卡片 / 搜索 / 日历 / 专注计时器等不再加载的页面与组件已删除(代码在 Git 历史中),画廊、人像轮换、Life 数据、标签汇总、笔记拆分脚本与旧版浏览器回归检查一并移除。
 > 只服务于旧动漫页面的 `1-rename-anime-images.js`(写死了旧作品文件名)、`3-update-html-references.js`(改写已删除的 `html/anime.html` / `js/anime-detail.js`)与其映射表 `rename-mapping.json` 已一并退役;对应的 `npm run optimize:animes` / `npm run update:refs` 已移除。
 
-### 4-optimize-portraits.mjs
-
-命令:
-
-```bash
-npm run optimize:portraits
-```
-
-作用:
-
-- 处理 `assets/portrait/half`(About 页人像)。
-- PNG 带透明通道时使用无损 WebP。
-- 不透明 PNG 使用有损 WebP,质量按体积选择。
-- 已存在的 WebP 会尝试重编码,只有节省超过约 5% 才替换。
-- 原图备份到 `assets/_originals/` 对应目录。
-- 如果 PNG 被转成 WebP,脚本会列出需要检查引用的文件名。
+> **2026-12 About 页删除**:About 页及其人像 `assets/portrait/half/half-10.webp` 已删除,只为它服务的 `4-optimize-portraits.mjs`(`npm run optimize:portraits`)与 `sharp` 依赖一并移除(都在 Git 历史中)。
 
 ## CSS 与性能脚本
 
@@ -277,7 +261,7 @@ npm run aggregate:stats
 
 - 读取 `data/notes-index.json`(及其指向的 `content/` 笔记)、`data/updates-index.json`、`data/playlist.json`。动漫 / 画廊已拆到子站,不再统计。
 - 写入 `data/stats.json`:月度快照 `snapshots`、数据中心 `dataCenter`、最近变化 `recentChanges`。统计页已于 2026-12 删除,这些数据继续按月积累,留给以后重构。
-- 写入 `data/site-meta.json`,供 About 概览的「站点统计」卡展示内容总数、建站天数等单点指标。
+- 写入 `data/site-meta.json`:内容总数、建站日等单点指标。原来由 About 概览的「站点统计」卡读取,About 已于 2026-12 删除,目前没有页面读取,留给以后的统计页。
 - 统计口径：内容总数(`totalContent`、快照 `total`、数据中心「总览 → 内容构成」)= 笔记；更新日志是网站自身的记录，不算内容，单独记在 `totals.updates` 和快照的 `updates`；音乐也不算内容，只在 `totals.music` 和「资源 → 音乐」中统计。其他月份的快照原样保留(2026-10 之前的快照带有当时的 `anime` / `gallery` 分项与 `total`)，内容构成总数与内容总数不一致时脚本会报错退出。
 - 音乐总数、艺术家总数和 Top 8 歌手直接根据 `data/playlist.json` 聚合；联合艺人名称不会被擅自拆分。
 - 同一个月份重复运行时会覆盖当月快照,不会重复追加。
@@ -308,7 +292,7 @@ npm run aggregate:stats
 
 ### site-meta.json
 
-这是 `7-aggregate-stats.mjs` 生成的站点单点指标数据。About 概览会读取其中的 `siteBirthday`、`totalContent` 和 `totals`。
+这是 `7-aggregate-stats.mjs` 生成的站点单点指标数据(`siteBirthday`、`totalContent`、`totals` 等)。About 页删除后暂时没有页面读取。
 
 这个文件通常不手写维护。需要刷新时重新运行:
 
@@ -333,7 +317,7 @@ npm run aggregate:updates
 npm run aggregate:stats
 ```
 
-然后检查 `data/stats.json`、`data/site-meta.json` 和 About 概览的「站点统计」卡。如果只改了笔记或音乐统计来源,可以只运行 `npm run aggregate:stats`。
+然后检查 `data/stats.json` 和 `data/site-meta.json`。如果只改了笔记或音乐统计来源,可以只运行 `npm run aggregate:stats`。
 
 ### 新增主页音乐
 

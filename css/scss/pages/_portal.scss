@@ -1,6 +1,6 @@
 // ============================================================
 // 主页全屏门户 .portal(index.html 中 [data-portal],只在 data-page="home" 时显示)
-// 自上而下:署名 → 时间与日期 → 留白(背景)→ 五个子站入口 → 版权(进入 About)
+// 自上而下:署名 → 时间与日期 → 留白(背景)→ 五个子站入口 → 版权
 // 左下:Email、GitHub;右下:音乐、网页动态。
 // 门户始终叠在风景背景上,文字统一为白色,不跟随明暗主题。
 // 画面中央约 40% 宽度留给这些 UI,背景引擎的构图需要避让这里。
@@ -201,7 +201,7 @@
   transform: translate(-50%, 0);
 }
 
-// ---------- 版权(进入 About) ----------
+// ---------- 版权 ----------
 .portal-copy {
   margin-top: clamp(12px, 2.4vh, 22px);
   padding: 4px 8px;
@@ -209,11 +209,6 @@
   color: rgb(255 255 255 / .92);
   font-size: 15px;
   letter-spacing: .02em;
-  text-decoration: none;
-  text-underline-offset: 4px;
-
-  &:hover { text-decoration: underline; color: var(--portal-ink); }
-  &:focus-visible { outline: 2px solid var(--portal-ink); outline-offset: 2px; }
 }
 
 // ---------- 左右下角 ----------

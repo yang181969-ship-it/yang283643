@@ -22,7 +22,6 @@
     "build:all": "npm run music:check && npm run aggregate:updates && npm run aggregate:stats && npm run build && npm run build:critical && npm run inline:critical"
   },
   "devDependencies": {
-    "sass": "^1.77.0",
-    "sharp": "^0.34.5"
+    "sass": "^1.77.0"
   }
 }

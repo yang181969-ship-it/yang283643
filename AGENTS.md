@@ -15,32 +15,34 @@ script of `index.html` (`live: false` = shown dimmed as "coming soon", legacy re
 - **Ledger** `ledger.yang181969.com` (finance, live) · **Blog** `blog.yang181969.com` (notes, live)
 - **Health** `health.yang181969.com` · **Life** `life.yang181969.com` · **Shelf** `shelf.yang181969.com` (planned)
 
-`index.html` is a single-page shell with three pages, addressed with `?page=...`:
+`index.html` is a single-page shell with two pages, addressed with `?page=...`:
 
 - **Home** (`index.html`): full-screen portal `[data-portal]` (outside `#main-content`, `js/portal.js`):
-  name, local clock and date, five sub-site buttons, © link to About, Email / GitHub (bottom left),
+  name, local clock and date, five sub-site buttons, © line (plain text), Email / GitHub (bottom left),
   Music / Activity (bottom right). Its background `[data-portal-scene]` is the "Endless Valley" canvas scene
   (`js/endless-valley.js`, mounted by `js/portal.js` the first time Home is shown, deactivated on other pages);
   the SVG inside is a fallback placeholder that fades out after the first frame. Keep the centre ~40% of the
   width calm for the UI. The scene's source lives in the sibling folder `../endless-valley` (not this repo).
-- **About** (`?page=about`): introduction of the whole website series, technical notes, declaration.
 - **Activity** (`?page=activity`): update timeline; update detail `&update=...`. The site stats section was removed
   in 2026-12 and is waiting for a rebuild (recover `html/stats.html`, `js/stats.js`, `_stats.scss` from Git history).
 
-About and Activity are loaded into `#main-content` by `js/main.js` and share one controller, `js/about.js`.
-Their top bar (`templates/site-shell.html`, `.site-bar`) has "← Ethan Xu" plus Music and appearance settings.
+The About page (series introduction, technical notes, declaration) was removed in 2026-12; recover `html/about.html`
+and the About part of `_about.scss` / `js/about.js` from Git history if needed.
+Activity is loaded into `#main-content` by `js/main.js`; its controller is still called `js/about.js` (`window.AboutPage`)
+and its styles keep the `.about-*` class names in `pages/_about.scss`.
+Its top bar (`templates/site-shell.html`, `.site-bar`) has "← Ethan Xu" plus Music and appearance settings.
 There is no sidebar or bottom navigation any more.
 
 Old URLs are only redirects (head script of `index.html`): `?page=stats|update`, `?page=about&tab=stats|update`
-→ Activity; `?page=notes` → Blog; `?page=life|anime|gallery` → Life / Shelf once live, home until then.
+→ Activity; `?page=about` → home; `?page=notes` → Blog; `?page=life|anime|gallery` → Life / Shelf once live, home until then.
 Do not add new links to them. The old Notes / Life / Gallery / Anime pages, home cards, search, calendar and
 focus timer were removed in 2026-12 (recover them from Git history if a sub-site needs them).
 `html/update.html` is the fragment mounted by Activity; `html/notes-detail.html` only redirects to Blog.
 `data/notes-index.json` and the note Markdown under `content/` stay because `npm run aggregate:stats` still counts them
-(monthly snapshots in `data/stats.json` keep accumulating for the future stats page; About reads `data/site-meta.json`).
+(monthly snapshots in `data/stats.json` keep accumulating for the future stats page; `data/site-meta.json` is still generated but nothing reads it now).
 
 The design direction is a calm, immersive portal for the main site and a card-based paper style for
-About / Activity, with theme-color support, dark mode, and optimized page performance.
+Activity, with theme-color support, dark mode, and optimized page performance.
 
 ---
 
@@ -91,7 +93,6 @@ which also guards against stale asynchronous page loads. Do not build a second r
 
 ```text
 Home      index.html
-About     index.html?page=about
 Activity  index.html?page=activity[&update=<file name of content/updates/*.md without .md>]
 ```
 

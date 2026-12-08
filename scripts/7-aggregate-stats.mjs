@@ -12,7 +12,7 @@ import path from 'path';
 // 写出:
 //   - data/stats.json   ── snapshots[] 月度累积快照 + dataCenter + recentChanges
 //                          (统计页已于 2026-12 删除,数据继续按月积累,留给以后重构)
-//   - data/site-meta.json ── 内容总数/累计天数/最新更新等单点指标(About 概览读取)
+//   - data/site-meta.json ── 内容总数/累计天数/最新更新等单点指标(About 已删除,暂无页面读取,留给以后的统计页)
 //
 // 统计口径:内容总数 = 笔记。动漫与画廊已拆到 Life / Shelf 子站,2026-10 起不再统计;
 // 更早的快照保留当时的 anime / gallery 分项与 total,不重算。
@@ -368,7 +368,7 @@ snapshots.push(todaySnapshot);
 snapshots.sort((a, b) => a.month.localeCompare(b.month));
 
 // ============================================================
-// site-meta:单点指标(About 概览「站点统计」卡读取)
+// site-meta:单点指标(原 About 概览「站点统计」卡读取;About 已删除,留给以后的统计页)
 // ============================================================
 const allDates = [
   ...notes.map(n => n.date),

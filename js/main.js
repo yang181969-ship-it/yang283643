@@ -36,51 +36,19 @@
   window.setTimeout(hideLoader, MAX_SHOW_TIME);
 })();
 
-/* ===== 共享 JSON 读取：同一会话内同一地址只请求一次（About 概览使用） ===== */
-(() => {
-  const cache = new Map();
-  window.y181Json = function (url) {
-    if (!cache.has(url)) {
-      cache.set(url, fetch(url, { cache: "no-cache" })
-        .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`${url} ${res.status}`))))
-        .catch((err) => {
-          cache.delete(url); // 失败不缓存，下次再试
-          throw err;
-        }));
-    }
-    return cache.get(url);
-  };
-})();
-
-/* ===== 建站天数：About 概览使用 =====
- * 口径：按访客本地日历日期，计算建站日到今天经过的自然日数（至少 1 天），数字在本地零点切换。
- * 两个日期都先折算成「本地年月日」的日序号再相减，不用毫秒差除以 86400000，
- * 夏令时切换日（23 / 25 小时）也不会多算或少算一天。 */
-(() => {
-  const dayNumber = (year, monthIndex, day) => Math.floor(Date.UTC(year, monthIndex, day) / 86400000);
-  window.y181SiteDays = function (birthday, now = new Date()) {
-    const match = String(birthday || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
-    if (!match) return null;
-    const today = dayNumber(now.getFullYear(), now.getMonth(), now.getDate());
-    return Math.max(1, today - dayNumber(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
-  };
-})();
-
 document.addEventListener("DOMContentLoaded", () => {
   const main = document.getElementById("main-content");
 
   if (!main) return;
 
   /* -----------------------------------------------------------
-   * 主站只有三页：
+   * 主站只有两页：
    *   home      全屏门户（标记在 #main-content 之外的 [data-portal]，不随切页重建）
-   *   about     系列介绍           index.html?page=about
    *   activity  网页动态（更新日志）    index.html?page=activity[&update=<标识>]
-   * 旧地址（notes / life / anime / gallery / stats / update / about&tab=…）
-   * 已由 index.html 头部脚本在其他脚本运行前规范化或跳转到子站。
+   * 旧地址（notes / life / anime / gallery / stats / update / about…）
+   * 已由 index.html 头部脚本在其他脚本运行前规范化或跳转（About 页已于 2026-12 删除，回到主页）。
    *
-   * about 与 activity 共用 js/about.js 这一个页面控制器（AboutPage），
-   * 状态 { tab: "overview" | "activity", update }：overview 对应 about，activity 对应 activity。
+   * 动态页由 js/about.js 这个页面控制器（AboutPage，沿用旧名）负责，状态 { tab: "activity", update }。
    * ----------------------------------------------------------- */
   function stripInjectedDevServerScripts(html) {
     return html.replace(/<!-- Code injected by live-server -->\s*<script\b[\s\S]*?<\/script>/gi, "");
@@ -104,10 +72,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const pageMap = {
     home: null,
-    about: "html/about.html",
     activity: "html/activity.html",
   };
-  const INFO_PAGES = ["about", "activity"];
+  const INFO_PAGES = ["activity"];
   const isInfoPage = (page) => INFO_PAGES.includes(page);
 
   // 旧的统计 / 更新入口一律落到动态页（统计页已删除，等待重构）
@@ -118,21 +85,14 @@ document.addEventListener("DOMContentLoaded", () => {
     return page;
   }
 
-  /* ---------- about / activity 的状态与地址 ---------- */
+  /* ---------- 动态页的状态与地址 ---------- */
   function normalizeAbout(raw = {}) {
-    const tab = ["activity", "stats", "update"].includes(raw.tab) ? "activity" : "overview";
-    const update = tab === "activity" && /^[\w.-]{1,120}$/.test(raw.update || "") ? raw.update : "";
-    return update ? { tab, update } : { tab };
-  }
-
-  function aboutPageOf(about) {
-    return normalizeAbout(about).tab === "activity" ? "activity" : "about";
+    const update = /^[\w.-]{1,120}$/.test(raw.update || "") ? raw.update : "";
+    return update ? { tab: "activity", update } : { tab: "activity" };
   }
 
   function aboutParamsFrom(search) {
-    const params = new URLSearchParams(search);
-    const page = canonicalPage(params.get("page") || "home");
-    return normalizeAbout({ tab: page === "activity" ? "activity" : "overview", update: params.get("update") || "" });
+    return normalizeAbout({ update: new URLSearchParams(search).get("update") || "" });
   }
 
   function aboutParamsFromUrl() {
@@ -141,7 +101,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function aboutUrl(about = {}) {
     const next = normalizeAbout(about);
-    if (next.tab === "overview") return "index.html?page=about";
     const params = new URLSearchParams({ page: "activity" });
     if (next.update) params.set("update", next.update);
     return `index.html?${params.toString()}`;
@@ -175,7 +134,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let url = "index.html";
     let state = { page };
     if (isInfoPage(page)) {
-      const about = normalizeAbout(options.about || (options.preserveAbout ? aboutParamsFromUrl() : { tab: page === "activity" ? "activity" : "overview" }));
+      const about = normalizeAbout(options.about || (options.preserveAbout ? aboutParamsFromUrl() : {}));
       url = aboutUrl(about);
       state = { page, about };
     } else if (page !== "home") {
@@ -185,54 +144,8 @@ document.addEventListener("DOMContentLoaded", () => {
     else history.replaceState(state, "", url);
   }
 
-  function initAboutDeclarationModal() {
-    const openBtn = document.querySelector("[data-open-declaration]");
-    const modal = document.querySelector("[data-declaration-modal]");
-    if (!openBtn || !modal || openBtn.dataset.declarationBound === "1") return;
-
-    const closeBtns = modal.querySelectorAll("[data-close-declaration]");
-    const closeBtn = modal.querySelector(".about-declaration-modal__close");
-    let previousActiveElement = null;
-
-    function openModal() {
-      previousActiveElement = document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
-      modal.hidden = false;
-      document.documentElement.classList.add("is-modal-open");
-      requestAnimationFrame(() => closeBtn?.focus({ preventScroll: true }));
-    }
-
-    function closeModal() {
-      if (modal.hidden) return;
-      modal.hidden = true;
-      document.documentElement.classList.remove("is-modal-open");
-
-      if (previousActiveElement && document.contains(previousActiveElement)) {
-        previousActiveElement.focus({ preventScroll: true });
-      }
-    }
-
-    openBtn.dataset.declarationBound = "1";
-    openBtn.addEventListener("click", openModal);
-    closeBtns.forEach((btn) => {
-      btn.addEventListener("click", closeModal);
-    });
-
-    if (!window.__aboutDeclarationEscBound) {
-      document.addEventListener("keydown", (event) => {
-        if (event.key !== "Escape") return;
-        const activeModal = document.querySelector("[data-declaration-modal]");
-        if (!activeModal || activeModal.hidden) return;
-        activeModal.querySelector("[data-close-declaration]")?.click();
-      });
-      window.__aboutDeclarationEscBound = true;
-    }
-  }
-
   function runPageInit(page) {
     if (isInfoPage(page)) {
-      initAboutDeclarationModal();
       if (typeof window.initAboutPage === "function") window.initAboutPage();
     }
   }
@@ -260,7 +173,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   /* -----------------------------------------------------------
    * 导航令牌：每个用户导航意图（链接点击、浏览器前进后退、
-   * About / 动态页内部写入新历史记录）都会领取新令牌。
+   * 动态页内部写入新历史记录）都会领取新令牌。
    * 尚未完成的跨页请求在落地前核对令牌，过期则直接丢弃。
    * ----------------------------------------------------------- */
   let routeRequest = 0;
@@ -280,11 +193,9 @@ document.addEventListener("DOMContentLoaded", () => {
       options = { ...options, about: { tab: "activity", update } };
       page = "activity";
     }
-    // about 与 activity 由同一份状态决定落到哪个骨架
     if (isInfoPage(page)) {
-      const about = normalizeAbout(options.about || (options.preserveAbout ? aboutParamsFromUrl() : { tab: page === "activity" ? "activity" : "overview" }));
+      const about = normalizeAbout(options.about || (options.preserveAbout ? aboutParamsFromUrl() : {}));
       options = { ...options, about };
-      page = aboutPageOf(about);
       // 已挂载的就是这个骨架：只切换状态（动态页内打开 / 关闭单条更新），不重新加载
       if (window.AboutPage?.isMounted() && window.AboutPage.canShow?.(about.tab)) {
         syncCurrentPage(page);
@@ -298,7 +209,6 @@ document.addEventListener("DOMContentLoaded", () => {
       push = false;
       options = {};
     }
-    document.documentElement.classList.remove("is-modal-open");
 
     // 主页是 #main-content 之外的全屏门户：这里只清空内容区
     if (page === "home") {
@@ -334,7 +244,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   window._loadPage = loadPage;
 
-  // 站内链接（门户、页面工具栏、About 正文……）统一走路由；修饰键、新窗口、已被处理的点击保持默认行为
+  // 站内链接（门户、页面工具栏、动态页正文……）统一走路由；修饰键、新窗口、已被处理的点击保持默认行为
   document.addEventListener("click", (event) => {
     if (event.defaultPrevented || event.button !== 0
       || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
