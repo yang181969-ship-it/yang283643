@@ -273,6 +273,41 @@
   }
 }
 
+// 角落按钮的名称:与子站入口的悬停名称同款胶囊,出现在按钮上方。
+// 贴着屏幕边缘,所以左下角的向右展开、右下角的向左展开,不会被裁出屏幕。
+.portal-icon__tip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgb(20 36 48 / .55);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: var(--portal-ink);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-shadow: none;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(4px);
+  transition: opacity .18s ease, transform .18s ease;
+
+  .portal-corner--left & { left: 0; }
+  .portal-corner--right & { right: 0; }
+}
+
+.portal-icon:hover .portal-icon__tip,
+.portal-icon:focus-visible .portal-icon__tip {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+// 音乐面板打开时不再显示名称,免得叠在面板上
+.portal-icon[aria-expanded="true"] .portal-icon__tip { opacity: 0; }
+
 // ---------- 「即将上线」提示 ----------
 .portal-toast {
   position: absolute;
@@ -323,6 +358,9 @@
   .portal-site:focus-visible .portal-site__label { transform: translateX(-50%); }
 
   .portal-site__cn { display: none; }
+
+  // 角落按钮没有空间常驻名称;触屏上只靠图标(读屏仍有 aria-label)
+  .portal-icon__tip { display: none; }
 }
 
 @media (max-width: 640px) {
@@ -345,6 +383,7 @@
 @media (prefers-reduced-motion: reduce) {
   .portal-site,
   .portal-site__label,
+  .portal-icon__tip,
   .portal-toast,
   .portal-scene__art,
   .ev-canvas { transition: none; }
