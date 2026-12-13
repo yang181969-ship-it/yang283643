@@ -108,5 +108,8 @@ Page scripts must check that their DOM is still mounted before applying asynchro
   所以不要用 `--no-verify` 跳过钩子。
 - 开新大版本由用户决定；用户说开时运行 `npm run release:major`，下一次提交就是 N.0。
 - 合并冲突或 `--amend` 之后版本可能差 1：运行 `node scripts/version.mjs --sync` 重算（不管它，下次提交也会自动纠正）。
+- 页面上的版本：动态页顶部「各站版本」卡片（`html/activity.html` + `js/about.js`），读主站的 `version.json`
+  和 `window.y181Sites` 里 `live: true` 子站的 `<url>/version.json`。新子站上线时要提供带
+  `Access-Control-Allow-Origin` 的 `/version.json`，否则卡片显示「暂时读不到」。
 - `package.json` 里的 `version` 不是网站版本，不用管。
 - `scripts/version.mjs` 在 Home、Blog、X-UI 三个仓库里是同一份，改的时候三处一起改。

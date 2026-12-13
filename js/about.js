@@ -5,6 +5,7 @@
  *   activity  ?page=activity[&update=…]     html/activity.html：更新时间线
  *   update=…  单条更新详情（在更新区内与列表切换，标识即 content/updates/<标识>.md）
  * 更新时间线不在 activity.html 里复制标记：首次进入时取 html/update.html 的原骨架挂载，交给 js/update.js。
+ * 「各站版本」：每次挂载时读取各站的 version.json（由各仓库的 git 钩子维护，见 AGENTS.md「版本号」）。
  * （About 页与站点统计分区已于 2026-12 删除；统计等待重构。）
  *
  * 生命周期：main.js 每次把骨架放进 #main-content 后调用 initAboutPage()。
@@ -177,6 +178,59 @@
   }
 
   /* =============================================================
+   * 各站版本：主站 + window.y181Sites 里已上线的子站，各自读 /version.json
+   * 子站的 version.json 带 Access-Control-Allow-Origin，可以跨域读取
+   * ============================================================= */
+  function versionSites() {
+    const subs = Object.values(window.y181Sites || {}).filter((s) => s.live);
+    return [
+      { name: "主站", label: "", url: "", src: "version.json" },
+      ...subs.map((s) => ({ name: s.name, label: s.label || "", url: s.url, src: `${s.url}/version.json` })),
+    ];
+  }
+
+  async function fetchVersion(src) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    try {
+      const res = await fetch(src, { cache: "no-cache", signal: controller.signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (!/^\d+\.\d+$/.test(data.version || "")) throw new Error("版本格式不对");
+      return { version: data.version, date: /^\d{4}-\d{2}-\d{2}$/.test(data.date || "") ? data.date : "" };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function loadVersions() {
+    const list = $("[data-site-versions]");
+    if (!list) return;
+    const id = mountId;
+    const sites = versionSites();
+    list.innerHTML = sites.map((s, i) => {
+      const inner = `<span class="site-versions__name">${esc(s.name)}${s.label ? `<small>${esc(s.label)}</small>` : ""}</span>`
+        + `<span class="site-versions__ver" data-v="${i}">…</span><span class="site-versions__date" data-d="${i}"></span>`;
+      return `<li>${s.url
+        ? `<a class="site-versions__item" href="${esc(s.url)}" target="_blank" rel="noopener">${inner}</a>`
+        : `<div class="site-versions__item">${inner}</div>`}</li>`;
+    }).join("");
+    sites.forEach((s, i) => {
+      fetchVersion(s.src).then(
+        (v) => ({ ver: v.version, date: v.date ? `${v.date.replace(/-/g, ".")} 更新` : "" }),
+        (err) => {
+          console.warn(`读取 ${s.name} 版本失败：`, err);
+          return { ver: "—", date: "暂时读不到" };
+        },
+      ).then(({ ver, date }) => {
+        if (id !== mountId || !list.isConnected) return; // 已离开或重新挂载
+        list.querySelector(`[data-v="${i}"]`).textContent = ver;
+        list.querySelector(`[data-d="${i}"]`).textContent = date;
+      });
+    });
+  }
+
+  /* =============================================================
    * 事件（委托在本次挂载的根节点上）
    * ============================================================= */
   function bind() {
@@ -218,6 +272,7 @@
     mountId += 1;
     pending = {};
     bind();
+    loadVersions();
     go(readUrl(), { push: false });
   }
 

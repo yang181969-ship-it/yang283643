@@ -2,7 +2,8 @@
 // ============================================================
 // 网站版本号：大版本.小版本（例如 2.8）
 //   小版本 = 这个大版本以来「改动网站本身」的提交数；只改 ignore 里路径的提交
-//   （文章、更新日志等）不算，合并提交不算。
+//   （文章、更新日志等）不算，合并提交不算。date = 最后一次改动网站本身的日期。
+//   页面上的版本号都从 version.json 读（见各仓库 AGENTS.md「版本号」）。
 //
 // 数字由 git 历史算出，存在 version.json 里。每次提交时 .githooks/pre-commit
 // 自动运行本脚本并把 version.json 一起提交，所以不用手动改。
@@ -28,17 +29,24 @@ const tryGit = (...args) => { try { return git(...args); } catch { return null; 
 function load(text) {
   const data = JSON.parse(text);
   if (!Number.isInteger(data.major) || typeof data.after !== "string") throw new Error(`${FILE} 缺少 major 或 after`);
-  return { major: data.major, after: data.after, ignore: Array.isArray(data.ignore) ? data.ignore : [] };
+  return { major: data.major, date: data.date, after: data.after, ignore: Array.isArray(data.ignore) ? data.ignore : [] };
 }
 
-function serialize({ major, minor, after, ignore }) {
-  return JSON.stringify({ version: `${major}.${minor}`, major, after, ignore, 说明: NOTE }, null, 2) + "\n";
+function serialize({ major, minor, date, after, ignore }) {
+  return JSON.stringify({ version: `${major}.${minor}`, date, major, after, ignore, 说明: NOTE }, null, 2) + "\n";
 }
+
+const spec = ignore => [".", ...ignore.map(p => `:(exclude)${p}`)];
+const today = () => new Date().toLocaleDateString("sv-SE");   // 本机时区的 YYYY-MM-DD
 
 // after..HEAD 之间改动网站本身的提交数
 function countSince(after, ignore) {
-  const spec = [".", ...ignore.map(p => `:(exclude)${p}`)];
-  return Number(git("rev-list", "--count", "--no-merges", "--full-history", `${after}..HEAD`, "--", ...spec));
+  return Number(git("rev-list", "--count", "--no-merges", "--full-history", `${after}..HEAD`, "--", ...spec(ignore)));
+}
+
+// after..HEAD 之间最后一次改动网站本身的日期
+function lastChange(after, ignore) {
+  return git("log", "-1", "--no-merges", "--full-history", "--date=format-local:%Y-%m-%d", "--format=%cd", `${after}..HEAD`, "--", ...spec(ignore)) || null;
 }
 
 // 这次要提交的改动里，有没有 ignore 之外的文件
@@ -57,10 +65,10 @@ function compute(config, pending) {
   const head = headMajor();
   if (head !== null && config.major > head) {
     // 新大版本：after 记成当前 HEAD，这次提交就是 N.0
-    return { ...config, minor: 0, after: pending ? git("rev-parse", "HEAD") : config.after };
+    return { ...config, minor: 0, date: pending ? today() : config.date ?? today(), after: pending ? git("rev-parse", "HEAD") : config.after };
   }
   const minor = Math.max(0, countSince(config.after, config.ignore) + (pending ? 1 : 0) - 1);
-  return { ...config, minor };
+  return { ...config, minor, date: pending ? today() : lastChange(config.after, config.ignore) ?? config.date ?? today() };
 }
 
 const mode = process.argv[2] || "";
@@ -98,7 +106,7 @@ if (mode === "--hook") {
 } else if (mode === "--major") {
   const config = load(fs.readFileSync(FILE, "utf8"));
   const major = (headMajor() ?? config.major) + 1;
-  fs.writeFileSync(FILE, serialize({ ...config, major, minor: 0 }));
+  fs.writeFileSync(FILE, serialize({ ...config, major, minor: 0, date: today() }));
   git("add", FILE);
   console.log(`下一次提交就是 ${major}.0`);
 } else if (mode === "") {
