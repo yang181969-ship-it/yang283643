@@ -5,7 +5,7 @@
  *   activity  ?page=activity[&update=…]     html/activity.html：更新时间线
  *   update=…  单条更新详情（在更新区内与列表切换，标识即 content/updates/<标识>.md）
  * 更新时间线不在 activity.html 里复制标记：首次进入时取 html/update.html 的原骨架挂载，交给 js/update.js。
- * 「各站版本」：每次挂载时读取各站的 version.json（由各仓库的 git 钩子维护，见 AGENTS.md「版本号」）。
+ * 「各站版本」：每次挂载时读取各站的 version.json（主站读 data/version.json；由各仓库的 git 钩子维护，见 AGENTS.md「版本号」）。
  * （About 页与站点统计分区已于 2026-12 删除；统计等待重构。）
  *
  * 生命周期：main.js 每次把骨架放进 #main-content 后调用 initAboutPage()。
@@ -184,7 +184,7 @@
   function versionSites() {
     const subs = Object.values(window.y181Sites || {}).filter((s) => s.live);
     return [
-      { name: "主站", label: "", url: "", src: "version.json" },
+      { name: "主站", label: "", url: "", src: "data/version.json" }, // 根目录的 version.json 不随 Pages 部署，钩子会复制到 data/
       ...subs.map((s) => ({ name: s.name, label: s.label || "", url: s.url, src: `${s.url}/version.json` })),
     ];
   }

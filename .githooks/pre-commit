@@ -1,4 +1,16 @@
 #!/bin/sh
 # 每次提交前自动更新 version.json（见 scripts/version.mjs）。出错也不挡提交，下次提交会按历史重新算对。
 node scripts/version.mjs --hook || echo "提示：版本号这次没更新，下次提交会自动补上" >&2
+
+# Cloudflare Pages 不部署根目录的 version.json：复制一份到 data/version.json 供动态页读取（js/about.js）
+node -e '
+const fs = require("fs");
+const v = JSON.parse(fs.readFileSync("version.json", "utf8"));
+const text = JSON.stringify({ version: v.version, date: v.date }) + "\n";
+const file = "data/version.json";
+if (fs.existsSync(file) && fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n") === text) process.exit(0);
+fs.writeFileSync(file, text);
+process.exit(3);
+'
+[ $? -eq 3 ] && git add data/version.json
 exit 0
