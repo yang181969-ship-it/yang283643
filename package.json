@@ -18,7 +18,9 @@
     "music:covers": "node scripts/10-generate-music-covers.mjs",
     "music:check": "node scripts/17-check-music.mjs",
     "music:test": "node --test scripts/17-check-music.test.mjs",
-    "build:all": "npm run music:check && npm run aggregate:updates && npm run build && npm run build:critical && npm run inline:critical"
+    "build:all": "npm run music:check && npm run aggregate:updates && npm run build && npm run build:critical && npm run inline:critical",
+    "prepare": "node scripts/version.mjs --install",
+    "release:major": "node scripts/version.mjs --major"
   },
   "devDependencies": {
     "sass": "^1.77.0"

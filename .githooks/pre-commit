@@ -1,0 +1,4 @@
+#!/bin/sh
+# 每次提交前自动更新 version.json（见 scripts/version.mjs）。出错也不挡提交，下次提交会按历史重新算对。
+node scripts/version.mjs --hook || echo "提示：版本号这次没更新，下次提交会自动补上" >&2
+exit 0

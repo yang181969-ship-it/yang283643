@@ -98,3 +98,15 @@ Activity  index.html?page=activity[&update=<file name of content/updates/*.md wi
 ```
 
 Page scripts must check that their DOM is still mounted before applying asynchronous results.
+
+## 5. 版本号
+
+- 本站当前版本在根目录 `version.json` 的 `version` 字段（大版本.小版本，例如 2.8）。
+  小版本 = 本大版本以来改动网站本身的提交数；只改 `ignore` 里路径的提交（更新日志）不算，合并提交不算。
+- **不要手改 version.json。** 每次 `git commit` 时 `.githooks/pre-commit` 会自动算好并一起提交
+  （`npm install` 时会设置 `core.hooksPath`；新克隆没装依赖时手动运行 `node scripts/version.mjs --install`）。
+  所以不要用 `--no-verify` 跳过钩子。
+- 开新大版本由用户决定；用户说开时运行 `npm run release:major`，下一次提交就是 N.0。
+- 合并冲突或 `--amend` 之后版本可能差 1：运行 `node scripts/version.mjs --sync` 重算（不管它，下次提交也会自动纠正）。
+- `package.json` 里的 `version` 不是网站版本，不用管。
+- `scripts/version.mjs` 在 Home、Blog、X-UI 三个仓库里是同一份，改的时候三处一起改。
