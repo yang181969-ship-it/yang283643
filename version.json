@@ -5,7 +5,10 @@
   "after": "006d2ef4b3f08c15c0ad284d75a23411d1ecdaa9",
   "ignore": [
     "content/",
-    "data/updates-index.json"
+    "data/updates-index.json",
+    "assets/updates/",
+    "data/version.json",
+    "data/activity.json"
   ],
   "说明": "自动维护：每次提交由 .githooks/pre-commit 更新 version，不要手改；开新大版本运行 npm run release:major。"
 }

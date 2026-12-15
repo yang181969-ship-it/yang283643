@@ -15,7 +15,7 @@ script of `index.html` (`live: false` = shown dimmed as "coming soon", legacy re
 - **Ledger** `ledger.yang181969.com` (finance, live) · **Blog** `blog.yang181969.com` (notes, live)
 - **Health** `health.yang181969.com` · **Life** `life.yang181969.com` · **Shelf** `shelf.yang181969.com` (planned)
 
-`index.html` is a single-page shell with three pages, addressed with `?page=...`:
+`index.html` is a single-page shell with four pages, addressed with `?page=...`:
 
 - **Home** (`index.html`): full-screen portal `[data-portal]` (outside `#main-content`, `js/portal.js`):
   name, local clock and date, five sub-site buttons, © line (plain text), Email / GitHub (bottom left),
@@ -26,32 +26,32 @@ script of `index.html` (`live: false` = shown dimmed as "coming soon", legacy re
   single constant `STRENGTH`. To add pictures, see the header of `js/portal-bg.js`.
   The former "Endless Valley" canvas scene (`js/endless-valley.js`, source in `../endless-valley`) is kept but no longer loaded.
   There is no startup loader any more.
-- **About** (`?page=about`) and **Activity** (`?page=activity`) are layers on top of the portal, not separate documents:
-  `data-page` stays `home` and `:root[data-panel="about|activity"]` shows the matching `[data-portal-panel]` (markup in
+- **About** (`?page=about`), **Activity** (`?page=activity`) and **Stats** (`?page=stats`) are layers on top of the portal, not separate documents:
+  `data-page` stays `home` and `:root[data-panel="about|activity|stats"]` shows the matching `[data-portal-panel]` (markup in
   `index.html`). Open / close / focus and the sub-site links are in `js/portal.js`. Frosted-glass blocks use the
   `portal-glass` mixin; the shared shell is styled in `pages/_portal-about.scss`. Use `div`, not `section` / `footer`
-  (old global styles give those a white background). Add a "统计" tab to both once that page exists
-  (and put "统计" back into the "能看" list).
+  (old global styles give those a white background). The tabs (关于 / 更新 / 统计) are repeated in each panel.
 - **Activity** is the update log: site filter on the left (with each site's current version), timeline on the right, an entry
   opens in place (`&update=...`). Content: `js/update.js`, styles: `pages/_portal-updates.scss`, entries:
   `content/updates/*.md` (fields in `scripts/README.md`). The 19 entries from the 1.0 era have no `@site`, are grouped as
   "1.0" and must be kept as they are. Ledger entries describe features only: no amounts, accounts, bank names, sign-in
   details or screenshots.
+- **Stats** shows a site filter, the launch date and current versions on the left; numbers, a year calendar and commits per
+  month on the right (`js/stats.js`, `pages/_portal-stats.scss`). Commits per day come from each site's public `activity.json`
+  (Home: `data/activity.json`), article and word counts from Blog's `/meta.json`. Every source may be missing: the rest still
+  renders. Only dates and counts are public, never commit messages; nothing from Ledger's financial data.
 
 Nothing is loaded into `#main-content` any more: `.layout`, its top bar (`templates/site-shell.html`, `.site-bar`) and the
 appearance settings are leftovers of the old Activity page and are never shown.
 
-The old stats section was removed in 2026-12 and is waiting for a rebuild
-(recover `html/stats.html`, `js/stats.js`, `_stats.scss` from Git history).
-
-Old URLs are only redirects (head script of `index.html`): `?page=stats|update`, `?page=about&tab=stats|update`
-→ Activity; `?page=notes` → Blog; `?page=life|anime|gallery` → Life / Shelf once live, home until then.
+Old URLs are only redirects (head script of `index.html`): `?page=about&tab=stats` → Stats; `?page=update`,
+`?page=about&tab=update` → Activity; `?page=notes` → Blog; `?page=life|anime|gallery` → Life / Shelf once live, home until then.
 Do not add new links to them. The old Notes / Life / Gallery / Anime pages, home cards, search, calendar and
 focus timer were removed in 2026-12 (recover them from Git history if a sub-site needs them).
 `html/notes-detail.html` only redirects to Blog.
 The stats data pipeline (`scripts/7-aggregate-stats.mjs`, `data/stats.json`, `data/site-meta.json`, `data/notes-index.json`,
 the note copies under `content/` and the monthly GitHub Action) was removed in 2026-12 as well; notes live in Blog,
-and a future stats page should read from the sub-sites.
+and the stats page reads from the sub-sites.
 
 The design direction is a calm, immersive portal with dark frosted-glass layers on top, and optimized page performance.
 
@@ -106,6 +106,7 @@ It fires `y181:pagechange`; page scripts read the address again from there. Do n
 Home      index.html
 About     index.html?page=about
 Activity  index.html?page=activity[&site=home|blog|ledger|series|v1][&update=<file name of content/updates/*.md without .md>]
+Stats     index.html?page=stats
 ```
 
 Page scripts must check that the address has not changed before applying asynchronous results.
@@ -113,15 +114,17 @@ Page scripts must check that the address has not changed before applying asynchr
 ## 5. 版本号
 
 - 本站当前版本在根目录 `version.json` 的 `version` 字段（大版本.小版本，例如 2.8）。
-  小版本 = 本大版本以来改动网站本身的提交数；只改 `ignore` 里路径的提交（更新日志）不算，合并提交不算。
+  小版本 = 本大版本以来改动网站本身的提交数；只改 `ignore` 里路径的提交（更新日志和它的配图、自动生成的数据）不算，合并提交不算。
 - **不要手改 version.json。** 每次 `git commit` 时 `.githooks/pre-commit` 会自动算好并一起提交
   （`npm install` 时会设置 `core.hooksPath`；新克隆没装依赖时手动运行 `node scripts/version.mjs --install`）。
   所以不要用 `--no-verify` 跳过钩子。
 - 开新大版本由用户决定；用户说开时运行 `npm run release:major`，下一次提交就是 N.0。
 - 合并冲突或 `--amend` 之后版本可能差 1：运行 `node scripts/version.mjs --sync` 重算（不管它，下次提交也会自动纠正）。
-- 页面上的版本：更新页左边的分类（`js/update.js`），读主站的 `data/version.json`
+- 页面上的版本：更新页左边的分类（`js/update.js`）和统计页左边（`js/stats.js`），读主站的 `data/version.json`
   （Cloudflare Pages 不部署根目录的 `version.json`，`.githooks/pre-commit` 每次提交时复制一份到 `data/`），
   和 `window.y181Sites` 里 `live: true` 子站的 `<url>/version.json`。新子站上线时要提供带
   `Access-Control-Allow-Origin` 的 `/version.json`，读不到时显示日志里写到的最新版本。
+- 同一个钩子还会更新 `data/activity.json`（每天提交几次，只有日期和次数，见 `scripts/activity.mjs`），供统计页读取；不要手改。
+  新子站上线时也要提供带跨域头的 `/activity.json`，并加进 `js/stats.js` 的 `SITES`。
 - `package.json` 里的 `version` 不是网站版本，不用管。
-- `scripts/version.mjs` 在 Home、Blog、X-UI 三个仓库里是同一份，改的时候三处一起改。
+- `scripts/version.mjs`、`scripts/activity.mjs` 在 Home、Blog、X-UI 三个仓库里各是同一份，改的时候三处一起改。

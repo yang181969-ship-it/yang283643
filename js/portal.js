@@ -6,8 +6,8 @@
  * - 子站入口：链接与是否上线来自头部脚本的 window.y181Sites（唯一配置来源）。
  *   未上线的入口半透明，点击只提示「即将上线」，不跳转。
  * - 版权年份自动更新。
- * - 关于页、更新页是门户上的两层（[data-portal-panel]）：路由在 js/main.js，这里管焦点、关闭（×、Esc、点空白处）
- *   和关于页的子站链接；更新页的内容在 js/update.js。
+ * - 关于、更新、统计是门户上的三层（[data-portal-panel]）：路由在 js/main.js，这里管焦点、关闭（×、Esc、点空白处）
+ *   和关于页的子站链接；更新页的内容在 js/update.js，统计页的在 js/stats.js，两页共用的 _siteFile、_alignPanel 在这里。
  * - 背景图在 js/portal-bg.js。
  * ============================================================= */
 (() => {
@@ -92,7 +92,7 @@
     });
   });
 
-  /* ---------- 关于页、更新页 ---------- */
+  /* ---------- 关于、更新、统计 ---------- */
   const ui = portal.querySelector(".portal-ui");
   const aboutOpen = portal.querySelector("[data-about-open]");
   const panels = [...portal.querySelectorAll("[data-portal-panel]")];
@@ -123,13 +123,44 @@
 
   panels.forEach((panel) => panel.addEventListener("click", (event) => {
     const blank = event.target === panel
-      || event.target.matches(".portal-about__board, .portal-about__left, .portal-about__right, .portal-about__sites");
+      || event.target.matches(".portal-about__board, .portal-about__left, .portal-about__right, .portal-about__sites, .portal-stats__main");
     if (blank || event.target.closest("[data-panel-close]")) window._closePanel();
   }));
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && shown && !event.defaultPrevented && !document.querySelector("dialog[open]")) window._closePanel();
   });
   window.addEventListener("y181:pagechange", syncPanel);
+
+  /* ---------- 更新页、统计页共用 ---------- */
+  // 各站公开的文件（version.json、activity.json、meta.json）：主站的在 data/ 下，子站的在它自己的根目录
+  const files = new Map();
+  window._siteFile = (id, name) => {
+    const url = id === "home" ? `data/${name}` : `${sites[id].url}/${name}`;
+    if (!files.has(url)) {
+      files.set(url, fetch(url, { cache: "no-cache" }).then((res) => {
+        if (!res.ok) throw new Error(`${url} ${res.status}`);
+        return res.json();
+      }).catch((error) => { files.delete(url); throw error; }));
+    }
+    return files.get(url);
+  };
+
+  // 左边的名字和标签跟关于页停在同一处，切标签时不跳；左边的内容变了要再叫一次
+  window._alignPanel = () => {
+    if (!shown || shown === "about") return;
+    const panel = panels.find((p) => p.dataset.portalPanel === shown);
+    const about = panels.find((p) => p.dataset.portalPanel === "about");
+    const left = panel.querySelector(".portal-about__left");
+    // 用 offsetTop：不受入场动画的位移影响
+    about.style.cssText = "display:grid;visibility:hidden";
+    const top = about.querySelector(".portal-about__name").offsetTop;
+    about.style.cssText = "";
+    left.style.setProperty("--left-top", "0px");
+    const last = left.lastElementChild;
+    const spare = left.clientHeight - (last.offsetTop + last.offsetHeight - left.firstElementChild.offsetTop);
+    left.style.setProperty("--left-top", `${Math.max(0, Math.min(top - parseFloat(getComputedStyle(panel).paddingTop), spare))}px`);
+  };
+  window.addEventListener("resize", window._alignPanel);
 
   tick();
 })();

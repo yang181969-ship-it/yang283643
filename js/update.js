@@ -26,13 +26,12 @@
 
   const SITES = [
     { id: "", name: "全部" },
-    { id: "home", name: "主站", src: "data/version.json" },
+    { id: "home", name: "主站" },
     { id: "blog", name: "Blog" },
     { id: "ledger", name: "Ledger" },
     { id: "series", name: "1.0 → 2.0" },
     { id: "v1", name: "1.0" },
   ];
-  for (const s of SITES) if (window.y181Sites[s.id]) s.src = `${window.y181Sites[s.id].url}/version.json`;
   const nameOf = (id) => SITES.find((s) => s.id === id)?.name || "";
   const url = (site, update) => window._activityUrl({ site, update });
   const tokenOf = (item) => item.file.split("/").pop().replace(/\.md$/, "");
@@ -62,8 +61,7 @@
       if (!latest) continue;
       s.version = latest.version.split("–").pop();
       s.date = latest.date;
-      fetch(s.src, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).then((v) => {
-        if (!v?.version) return;
+      window._siteFile(s.id, "version.json").then((v) => {
         Object.assign(s, v);
         if (shown) renderSites(window._activityParams().site || "");
       }).catch(() => {});
@@ -306,24 +304,6 @@
   viewer.addEventListener("click", () => viewer.close());
   document.body.append(viewer);
 
-  /* ---------- 左边的名字和标签跟关于页停在同一处，切标签时不跳 ---------- */
-  const about = portal.querySelector('[data-portal-panel="about"]');
-  function alignLeft() {
-    if (!shown) return;
-    const left = panel.querySelector(".portal-about__left");
-    // 用 offsetTop：不受入场动画的位移影响
-    about.style.cssText = "display:grid;visibility:hidden";
-    const name = about.querySelector(".portal-about__name");
-    const top = name.offsetTop;
-    about.style.cssText = "";
-    left.style.setProperty("--left-top", "0px");
-    const last = left.lastElementChild;
-    const start = left.firstElementChild.offsetTop;
-    const spare = left.clientHeight - (last.offsetTop + last.offsetHeight - start);
-    left.style.setProperty("--left-top", `${Math.max(0, Math.min(top - parseFloat(getComputedStyle(panel).paddingTop), spare))}px`);
-  }
-  window.addEventListener("resize", alignLeft);
-
   /* ---------- 按地址显示 ---------- */
   let indexPromise = null;
   function loadIndex() {
@@ -354,7 +334,7 @@
     }
     const { update = "", site = "" } = window._activityParams();
     renderSites(site);
-    alignLeft();
+    window._alignPanel();
     if (update) { listKey = null; return renderDetail(update, site, mine); }
     if (listKey === site) return;
     main.innerHTML = listHtml(site);

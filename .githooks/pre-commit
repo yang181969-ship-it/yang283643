@@ -13,4 +13,7 @@ fs.writeFileSync(file, text);
 process.exit(3);
 '
 [ $? -eq 3 ] && git add data/version.json
+
+# 每天改了几次（主站统计页读取，见 scripts/activity.mjs）
+node scripts/activity.mjs --hook data/activity.json || echo "提示：更新次数这次没记上，下次提交会自动补上" >&2
 exit 0

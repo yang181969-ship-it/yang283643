@@ -290,8 +290,16 @@ npm run music:covers
 
 - 更新页(`?page=activity`)是主页上的一层:外壳在 `index.html`,内容由 `js/update.js` 生成,样式在 `css/scss/pages/_portal-updates.scss`。
 - 它读取 `data/updates-index.json`(`npm run aggregate:updates` 生成)。
-- 站点统计分区(`html/stats.html`、`js/stats.js`、`_stats.scss`)已于 2026-12 删除,等待重构,可从 Git 历史恢复。
-- 统计数据流水线(`7-aggregate-stats.mjs`、`npm run aggregate:stats`、`data/stats.json`、`data/site-meta.json`、`data/notes-index.json` 与 `content/` 下的笔记副本、每月快照的 GitHub Action)也已删除;笔记以 Blog 子站为准,重建统计时从各子站取数据。
+
+### 统计页
+
+- 统计页(`?page=stats`)也是主页上的一层:外壳在 `index.html`,内容由 `js/stats.js` 生成,样式在 `css/scss/pages/_portal-stats.scss`。
+- 每天的次数读各站的 `activity.json`(主站是 `data/activity.json`),由 `.githooks/pre-commit` 调用 `scripts/activity.mjs` 在每次提交时写好;要手动重算就运行 `node scripts/activity.mjs data/activity.json`。
+- 文章数和字数读博客的 `meta.json`。
+- 1.0 时期的统计数据流水线(`7-aggregate-stats.mjs`、`npm run aggregate:stats`、`data/stats.json`、`data/site-meta.json`、`data/notes-index.json` 与 `content/` 下的笔记副本、每月快照的 GitHub Action)也已删除;笔记以 Blog 子站为准。
+
+### 本地预览
+
 - 本地预览:`python scripts/phase1-preview.py`(支持音频字节范围请求的静态服务器)。
 
 ### 重新构建样式与首屏 CSS

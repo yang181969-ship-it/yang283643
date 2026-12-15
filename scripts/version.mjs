@@ -36,12 +36,15 @@ function serialize({ major, minor, date, after, ignore }) {
   return JSON.stringify({ version: `${major}.${minor}`, date, major, after, ignore, 说明: NOTE }, null, 2) + "\n";
 }
 
-const spec = ignore => [".", ...ignore.map(p => `:(exclude)${p}`)];
+// version.json 自己也不算：它跟着别的改动变
+const spec = ignore => [".", ...[FILE, ...ignore].map(p => `:(exclude)${p}`)];
 const today = () => new Date().toLocaleDateString("sv-SE");   // 本机时区的 YYYY-MM-DD
 
-// after..HEAD 之间改动网站本身的提交数
+// N.0 之后改动网站本身的提交数；after 的下一个提交就是 N.0（它可能只改了 version.json），还没有就返回 -1
 function countSince(after, ignore) {
-  return Number(git("rev-list", "--count", "--no-merges", "--full-history", `${after}..HEAD`, "--", ...spec(ignore)));
+  const release = git("rev-list", "--topo-order", "--reverse", `${after}..HEAD`).split("\n")[0];
+  if (!release) return -1;
+  return Number(git("rev-list", "--count", "--no-merges", "--full-history", `${release}..HEAD`, "--", ...spec(ignore)));
 }
 
 // after..HEAD 之间最后一次改动网站本身的日期
@@ -67,7 +70,7 @@ function compute(config, pending) {
     // 新大版本：after 记成当前 HEAD，这次提交就是 N.0
     return { ...config, minor: 0, date: pending ? today() : config.date ?? today(), after: pending ? git("rev-parse", "HEAD") : config.after };
   }
-  const minor = Math.max(0, countSince(config.after, config.ignore) + (pending ? 1 : 0) - 1);
+  const minor = Math.max(0, countSince(config.after, config.ignore) + (pending ? 1 : 0));
   return { ...config, minor, date: pending ? today() : lastChange(config.after, config.ignore) ?? config.date ?? today() };
 }
 

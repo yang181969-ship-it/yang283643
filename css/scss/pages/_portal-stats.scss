@@ -1,0 +1,348 @@
+// ============================================================
+// 统计页 .portal-stats（index.html 中 [data-portal-panel="stats"]，内容由 js/stats.js 生成）
+// 外壳（名字、标签、关闭按钮、玻璃块）沿用 _portal-about.scss，这里只写统计页自己的部分：
+// 左边的筛选和版本号、几个数字、日历、每个月的柱子。
+// ============================================================
+
+.portal-stats {
+  .portal-about__board { min-height: 100%; margin: 0 auto; }
+
+  // 左边不跟着滚；--left-top 让名字和关于页停在同一处（js/portal.js 量的）。屏幕矮、放不下时比屏幕高，滚到底能看全
+  .portal-about__left {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    justify-content: flex-start;
+    min-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 80px);
+    padding-top: var(--left-top, 0px);
+  }
+
+  button { font: inherit; color: inherit; }
+}
+
+.portal-stats__main {
+  display: grid;
+  gap: 14px;
+  align-content: center;
+  min-width: 0;
+}
+
+// ---------- 左边：筛选、建站日期和版本号 ----------
+.portal-stats__sites {
+  padding: 10px;
+
+  button {
+    display: grid;
+    grid-template-columns: 5.6em 1fr auto;
+    gap: 12px;
+    align-items: baseline;
+    width: 100%;
+    padding: 9px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color .18s ease;
+
+    &:hover { background: rgb(255 255 255 / .06); }
+
+    // 底色再亮，最亮的背景图上次要文字的对比度就不到 4.5 了
+    &[aria-pressed="true"] {
+      background: rgb(255 255 255 / .1);
+      font-weight: 600;
+    }
+  }
+
+  span + span {
+    color: var(--about-soft);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.portal-stats .portal-stats__versions {
+  margin-top: 14px;
+  padding: 14px 22px;
+
+  > div {
+    display: grid;
+    grid-template-columns: 5.6em 1fr;
+    gap: 12px;
+
+    + div { margin-top: 6px; }
+  }
+
+  dd {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-variant-numeric: tabular-nums;
+  }
+
+  small { color: var(--about-soft); font-size: 13px; }
+}
+
+// ---------- 几个数字 ----------
+.portal-stats__tiles {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 14px;
+
+  .portal-stats & > div {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    gap: 2px;
+    margin: 0;
+    padding: 15px 18px 16px;
+  }
+
+  dt { font-size: 13px; line-height: 1.5; }
+  dd { font-size: 32px; font-weight: 300; line-height: 1.2; white-space: nowrap; }
+  small { margin-left: 5px; font-size: 14px; font-weight: 400; }
+}
+
+// ---------- 日历 ----------
+.portal-stats__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 18px;
+  margin-bottom: 12px;
+
+  .portal-stats & h2 { margin: 0; }
+
+  .portal-stats & p {
+    color: var(--about-soft);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.portal-stats__years button {
+  margin-right: 14px;
+  padding: 0;
+  border: 0;
+  background: none;
+  opacity: .7;
+  cursor: pointer;
+
+  &[aria-pressed="true"] {
+    font-weight: 600;
+    opacity: 1;
+    text-decoration: underline;
+    text-underline-offset: 5px;
+  }
+}
+
+.portal-stats {
+  [data-day],
+  :where(.portal-stats__legend) i {
+    display: block;
+    aspect-ratio: 1;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: rgb(255 255 255 / .09);
+  }
+
+  [data-level="1"] { background: rgb(255 255 255 / .3); }
+  [data-level="2"] { background: rgb(255 255 255 / .5); }
+  [data-level="3"] { background: rgb(255 255 255 / .74); }
+  [data-level="4"] { background: #fff; }
+
+  [data-day] {
+    position: relative;
+    width: 100%;
+    cursor: pointer;
+
+    &:hover { outline: 1.5px solid rgb(255 255 255 / .8); outline-offset: 1px; }
+    &[aria-pressed="true"] { outline: 2px solid #fff; outline-offset: 1.5px; }
+  }
+}
+
+// 长条：一列一周
+.portal-stats__strip {
+  display: grid;
+  grid-template-columns: 22px repeat(var(--weeks), minmax(0, 1fr));
+  gap: var(--gap, 4px);
+}
+
+.portal-stats__m,
+.portal-stats__w {
+  color: var(--about-soft);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+// 不占高度，免得把格子的行撑开
+.portal-stats__w { align-self: center; height: 0; line-height: 0; }
+
+// 手机：一个月一小块
+.portal-stats__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 20px;
+}
+
+.portal-stats__month {
+  .portal-stats & p { margin-bottom: 5px; color: var(--about-soft); font-size: 13px; line-height: 1.5; }
+  > div { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+}
+
+.portal-stats .portal-stats__legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 10px;
+  color: var(--about-soft);
+  font-size: 12px;
+
+  i {
+    width: 12px;
+    border-radius: 3px;
+
+    &:first-of-type { margin-left: 4px; }
+    &:last-of-type { margin-right: 4px; }
+  }
+}
+
+// 选中的那天：固定留出高度，换一天时下面不跳
+.portal-stats__day {
+  min-height: 110px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgb(255 255 255 / .2);
+
+  strong { margin-right: 16px; font-weight: 600; }
+  span { color: var(--about-soft); }
+
+  .portal-stats & ul { margin-top: 2px; }
+  .portal-stats & li { margin: 0; }
+
+  a {
+    text-decoration: underline;
+    text-decoration-color: rgb(255 255 255 / .4);
+    text-underline-offset: 4px;
+
+    &:hover { text-decoration-color: currentColor; }
+  }
+}
+
+// ---------- 每个月 ----------
+.portal-stats__row {
+  display: grid;
+  grid-template-columns: 68px repeat(var(--n), minmax(0, 1fr));
+  align-items: end;
+  transition: opacity .2s ease;
+
+  > span:first-child { align-self: end; line-height: 20px; }
+  &.is-off { opacity: .35; }
+}
+
+.portal-stats__bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 72px;
+  border-bottom: 1px solid rgb(255 255 255 / .24);
+
+  b {
+    color: var(--about-soft);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 18px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  i {
+    display: block;
+    width: 22px;
+    border-radius: 4px 4px 0 0;
+    background: rgb(255 255 255 / .86);
+  }
+}
+
+.portal-stats__axis {
+  margin-top: 6px;
+  color: var(--about-soft);
+  font-size: 12px;
+  text-align: center;
+}
+
+// 鼠标停在某一天上的提示
+.portal-stats__tip {
+  position: fixed;
+  z-index: 4;
+  padding: 4px 10px;
+  border-radius: 7px;
+  background: rgb(10 13 20 / .92);
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+// ---------- 平板、手机 ----------
+@media (max-width: 1080px) {
+  .portal-stats {
+    .portal-about__board { min-height: 0; max-width: 720px; }
+    .portal-about__left { display: contents; }
+
+    // 建站日期和版本号挪到最后，说明的前面
+    .portal-stats__versions { order: 1; margin: 0; }
+  }
+
+  .portal-stats__sites {
+    display: flex;
+    gap: 4px;
+    padding: 6px;
+
+    button {
+      display: flex;
+      flex: 1;
+      justify-content: center;
+      gap: 7px;
+      padding: 7px 4px;
+      white-space: nowrap;
+    }
+
+    span:nth-child(2) { display: none; }
+  }
+}
+
+@media (max-width: 640px) {
+  .portal-stats__main,
+  .portal-stats__tiles { gap: 12px; }
+
+  .portal-stats__tiles {
+    grid-template-columns: repeat(6, 1fr);
+
+    .portal-stats & > div { grid-column: span 2; padding: 12px 14px 13px; }
+    .portal-stats & > div:nth-child(n + 4) { grid-column: span 3; }
+    dd { font-size: 26px; }
+  }
+
+  .portal-stats__sites span:nth-child(3) { display: none; }
+  .portal-stats .portal-stats__main > .portal-about__block { padding: 16px; }
+  .portal-stats__day strong { display: block; }
+
+  .portal-stats__row {
+    grid-template-columns: 50px repeat(var(--n), minmax(0, 1fr));
+    font-size: 14px;
+  }
+
+  .portal-stats__bar i { width: 14px; }
+
+  .portal-stats__axis {
+    font-size: 10px;
+    white-space: nowrap;
+
+    > span { display: flex; justify-content: center; }
+  }
+}

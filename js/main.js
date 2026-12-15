@@ -4,11 +4,13 @@ document.addEventListener("DOMContentLoaded", () => {
    *   home      主页                        index.html
    *   about     关于页，主页上的一层        index.html?page=about
    *   activity  更新页，主页上的一层        index.html?page=activity[&site=<分类>][&update=<日志文件名去掉 .md>]
-   * 打开着的那一层标在 :root[data-panel]：开关和焦点在 js/portal.js，更新页的内容在 js/update.js。
-   * 旧地址（notes / life / stats / update / about&tab=…）已由 index.html 头部脚本规范化或跳转。
+   *   stats     统计页，主页上的一层        index.html?page=stats
+   * 打开着的那一层标在 :root[data-panel]：开关和焦点在 js/portal.js，
+   * 更新页的内容在 js/update.js，统计页的在 js/stats.js。
+   * 旧地址（notes / life / update / about&tab=…）已由 index.html 头部脚本规范化或跳转。
    * ----------------------------------------------------------- */
   const root = document.documentElement;
-  const PAGES = ["home", "about", "activity"];
+  const PAGES = ["home", "about", "activity", "stats"];
 
   function pageFrom(search) {
     const page = new URLSearchParams(search).get("page") || "home";
