@@ -28,13 +28,14 @@
 
 :root[data-page="home"] .portal { display: block; }
 
-// ---------- 背景:Endless Valley 场景(canvas,js/portal.js 挂载);SVG 是占位插画 ----------
+// ---------- 背景图(图层由 js/portal-bg.js 放进来) ----------
 .portal-scene {
   position: absolute;
   inset: 0;
   overflow: hidden;
+  isolation: isolate; // 暗晕只压背景,不压前面的文字
 
-  // 时间与日期背后一层很淡的暗晕:正午雪山、大雾时白字也看得清(夜里几乎看不出)
+  // 时间与日期背后一层很淡的暗晕:亮的图上白字也看得清
   &::after {
     content: "";
     position: absolute;
@@ -49,29 +50,38 @@
   }
 }
 
-.portal-scene__art {
+// 自下而上:模糊小图 → 大图 → 流动的云和水面(WebGL)→ 星星、雪等(canvas)→ 压暗
+.portal-bg__blur,
+.portal-bg__photo,
+.portal-bg__gl,
+.portal-bg__fx,
+.portal-bg__shade {
   position: absolute;
   inset: 0;
   display: block;
   width: 100%;
   height: 100%;
-  transition: opacity .8s ease;
 }
 
-.ev-canvas {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
+.portal-bg__blur,
+.portal-bg__photo { object-fit: cover; }
+
+.portal-bg__blur {
+  filter: blur(18px);
+  transform: scale(1.06); // 模糊后的边缘推到画面外
+}
+
+.portal-bg__photo,
+.portal-bg__gl {
   opacity: 0;
-  transition: opacity .8s ease;
+  transition: opacity .7s ease;
+
+  &.is-on { opacity: 1; }
 }
 
-// 场景画出第一帧后:canvas 淡入、占位插画淡出
-.portal-scene.is-live {
-  .ev-canvas { opacity: 1; }
-  .portal-scene__art { opacity: 0; }
+.portal-bg__shade {
+  background: rgb(12 20 34);
+  opacity: 0;
 }
 
 // ---------- 前景 UI ----------
@@ -209,6 +219,31 @@
   color: rgb(255 255 255 / .92);
   font-size: 15px;
   letter-spacing: .02em;
+}
+
+// 背景图的作者与授权:平时很淡,悬停或聚焦时变清楚
+.portal-credit {
+  margin: 0;
+  color: rgb(255 255 255 / .72);
+  font-size: 12px;
+  line-height: 1.5;
+  transition: color .18s ease;
+
+  &:hover,
+  &:focus-within { color: var(--portal-ink); }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+
+    &:hover { text-decoration: underline; }
+
+    &:focus-visible {
+      border-radius: 3px;
+      outline: 2px solid var(--portal-ink);
+      outline-offset: 2px;
+    }
+  }
 }
 
 // ---------- 左右下角 ----------
@@ -367,6 +402,9 @@
   .portal { --portal-site: clamp(50px, 14vw, 64px); }
   .portal-sites { gap: clamp(8px, 2.6vw, 14px); }
   .portal-copy { font-size: 13px; }
+  // 两侧是角落按钮,只留作者和授权
+  .portal-credit { font-size: 10px; }
+  .portal-credit__name { display: none; }
   .portal-icon { width: 42px; height: 42px; }
   .portal-icon > svg,
   .portal-icon .music-glyph,
@@ -385,6 +423,6 @@
   .portal-site__label,
   .portal-icon__tip,
   .portal-toast,
-  .portal-scene__art,
-  .ev-canvas { transition: none; }
+  .portal-bg__photo,
+  .portal-bg__gl { transition: none; }
 }

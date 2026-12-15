@@ -19,10 +19,13 @@ script of `index.html` (`live: false` = shown dimmed as "coming soon", legacy re
 
 - **Home** (`index.html`): full-screen portal `[data-portal]` (outside `#main-content`, `js/portal.js`):
   name, local clock and date, five sub-site buttons, © line (plain text), Email / GitHub (bottom left),
-  Music / Activity (bottom right). Its background `[data-portal-scene]` is the "Endless Valley" canvas scene
-  (`js/endless-valley.js`, mounted by `js/portal.js` the first time Home is shown, deactivated on other pages);
-  the SVG inside is a fallback placeholder that fades out after the first frame. Keep the centre ~40% of the
-  width calm for the UI. The scene's source lives in the sibling folder `../endless-valley` (not this repo).
+  Music / Activity (bottom right). Its background is a random picture with light motion (`js/portal-bg.js`, loaded
+  synchronously right after `[data-portal-scene]`): bright pictures 6:00-18:00 local time, dark ones otherwise; it changes
+  only on reload (`?bg=<id>` forces one). Pictures live in `assets/backgrounds/` (`<id>.webp` landscape, `<id>-p.webp`
+  portrait); author and licence are shown under the © line and must stay for CC BY / CC BY-SA pictures. Motion strength is the
+  single constant `STRENGTH`. To add pictures, see the header of `js/portal-bg.js`.
+  The former "Endless Valley" canvas scene (`js/endless-valley.js`, source in `../endless-valley`) is kept but no longer loaded.
+  There is no startup loader any more.
 - **Activity** (`?page=activity`): update timeline; update detail `&update=...`. The site stats section was removed
   in 2026-12 and is waiting for a rebuild (recover `html/stats.html`, `js/stats.js`, `_stats.scss` from Git history).
 
