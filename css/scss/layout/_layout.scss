@@ -46,7 +46,6 @@ main {
 }
 
 // 所有页面共用 --page-max-width,切换页面时内容区左右边缘不跳;
-// 长文的阅读行宽(--reading-measure)只在文章卡片内部限制,见 pages/_update.scss
 
 .no-card {
   width: 100%;

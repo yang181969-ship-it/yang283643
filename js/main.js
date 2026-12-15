@@ -1,269 +1,109 @@
 document.addEventListener("DOMContentLoaded", () => {
-  const main = document.getElementById("main-content");
-
-  if (!main) return;
-
   /* -----------------------------------------------------------
-   * 主站的页面：
-   *   home      全屏门户（标记在 #main-content 之外的 [data-portal]，不随切页重建）
-   *   about     关于页，门户上的一层（data-page 仍是 home，另标 data-panel="about"，见 js/portal.js）    index.html?page=about
-   *   activity  网页动态（更新日志）    index.html?page=activity[&update=<标识>]
-   * 旧地址（notes / life / anime / gallery / stats / update / about…）
-   * 已由 index.html 头部脚本在其他脚本运行前规范化或跳转。
-   *
-   * 动态页由 js/about.js 这个页面控制器（AboutPage，沿用旧名）负责，状态 { tab: "activity", update }。
+   * 主站的页面，都在全屏门户 [data-portal] 里（data-page 一直是 home）：
+   *   home      主页                        index.html
+   *   about     关于页，主页上的一层        index.html?page=about
+   *   activity  更新页，主页上的一层        index.html?page=activity[&site=<分类>][&update=<日志文件名去掉 .md>]
+   * 打开着的那一层标在 :root[data-panel]：开关和焦点在 js/portal.js，更新页的内容在 js/update.js。
+   * 旧地址（notes / life / stats / update / about&tab=…）已由 index.html 头部脚本规范化或跳转。
    * ----------------------------------------------------------- */
-  function stripInjectedDevServerScripts(html) {
-    return html.replace(/<!-- Code injected by live-server -->\s*<script\b[\s\S]*?<\/script>/gi, "");
+  const root = document.documentElement;
+  const PAGES = ["home", "about", "activity"];
+
+  function pageFrom(search) {
+    const page = new URLSearchParams(search).get("page") || "home";
+    return PAGES.includes(page) ? page : "home";
   }
 
-  // 片段缓存：按文件缓存 #main-content 的内容（动态页的更新时间线也从这里取原页面骨架）
-  const pageCache = new Map();
-
-  async function fetchPageHtml(file) {
-    if (pageCache.has(file)) return pageCache.get(file);
-    const res = await fetch(file);
-    if (!res.ok) throw new Error(`无法加载 ${file}`);
-    const html = stripInjectedDevServerScripts(await res.text());
-    const doc = new DOMParser().parseFromString(html, "text/html");
-    const newMain = doc.querySelector("#main-content");
-    if (!newMain) throw new Error(`${file} 中没有找到 #main-content`);
-    pageCache.set(file, newMain.innerHTML);
-    return newMain.innerHTML;
-  }
-  window._fetchPageHtml = fetchPageHtml;
-
-  const pageMap = {
-    home: null,
-    about: null,
-    activity: "html/activity.html",
-  };
-  const PORTAL_PAGES = ["home", "about"];
-  const INFO_PAGES = ["activity"];
-  const isInfoPage = (page) => INFO_PAGES.includes(page);
-
-  // 旧的统计 / 更新入口一律落到动态页（统计页已删除，等待重构）
-  const legacyRoutes = { stats: "activity", update: "activity" };
-
-  function canonicalPage(page) {
-    if (Object.prototype.hasOwnProperty.call(legacyRoutes, page)) return legacyRoutes[page];
-    return page;
+  /* ---------- 更新页的地址 ---------- */
+  function activityParams(search = window.location.search) {
+    const query = new URLSearchParams(search);
+    const site = query.get("site") || "";
+    const update = query.get("update") || "";
+    return {
+      site: /^(home|blog|ledger|series|v1)$/.test(site) ? site : "",
+      update: /^[\w.-]{1,120}$/.test(update) ? update : "",
+    };
   }
 
-  /* ---------- 动态页的状态与地址 ---------- */
-  function normalizeAbout(raw = {}) {
-    const update = /^[\w.-]{1,120}$/.test(raw.update || "") ? raw.update : "";
-    return update ? { tab: "activity", update } : { tab: "activity" };
-  }
-
-  function aboutParamsFrom(search) {
-    return normalizeAbout({ update: new URLSearchParams(search).get("update") || "" });
-  }
-
-  function aboutParamsFromUrl() {
-    return aboutParamsFrom(window.location.search);
-  }
-
-  function aboutUrl(about = {}) {
-    const next = normalizeAbout(about);
+  function activityUrl({ site = "", update = "" } = {}) {
     const params = new URLSearchParams({ page: "activity" });
-    if (next.update) params.set("update", next.update);
-    return `index.html?${params.toString()}`;
+    if (site) params.set("site", site);
+    if (update) params.set("update", update);
+    return `index.html?${params}`;
   }
-  window._aboutUrl = aboutUrl;
-  window._aboutParamsFromUrl = aboutParamsFromUrl;
+  window._activityParams = activityParams;
+  window._activityUrl = activityUrl;
 
-  function getPageFromHref(href) {
-    if (!href) return null;
-    if (href === "index.html" || href === "./" || href === "/") return "home";
-    if (href.startsWith("index.html?")) {
-      return canonicalPage(new URLSearchParams(href.split("?")[1]).get("page") || "home");
-    }
-    return null;
-  }
-
-  function getCurrentPageFromUrl() {
-    return canonicalPage(new URLSearchParams(window.location.search).get("page") || "home");
-  }
-
-  function syncCurrentPage(page) {
-    const current = canonicalPage(page || getCurrentPageFromUrl());
-    const shown = PORTAL_PAGES.includes(current) ? "home" : current;
-    document.documentElement.dataset.page = shown;
-    if (document.body) document.body.dataset.page = shown;
-    if (current === "about") document.documentElement.dataset.panel = "about";
-    else delete document.documentElement.dataset.panel;
-    window.dispatchEvent(new CustomEvent("y181:pagechange", {
-      detail: { page: current }
-    }));
-  }
-
-  function setUrl(page, push = true, options = {}) {
-    let url = "index.html";
-    let state = { page };
-    if (isInfoPage(page)) {
-      const about = normalizeAbout(options.about || (options.preserveAbout ? aboutParamsFromUrl() : {}));
-      url = aboutUrl(about);
-      state = { page, about };
+  /* ---------- 切换页面 ----------
+   * history.state：
+   *   depth     从主页点进来走了几步；关闭时一次退回主页，不叠加历史。0 表示不是从主页来的
+   *   fromList  这篇日志是从列表点开的，返回列表时直接后退
+   * ------------------------------ */
+  function setUrl(page, push, params) {
+    const url = page === "home" ? "index.html" : page === "activity" ? activityUrl(params) : `index.html?page=${page}`;
+    const prev = history.state || {};
+    const state = { page };
+    if (page !== "home" && push) {
+      const from = pageFrom(window.location.search);
+      state.depth = from === "home" ? 1 : (prev.depth ? prev.depth + 1 : 0);
+      state.fromList = Boolean(page === "activity" && params.update) && from === "activity" && !activityParams().update;
     } else if (page !== "home") {
-      url = `index.html?page=${page}`;
-      // 从主页点开的关于页：关闭时直接后退，不叠加历史（js/portal.js）
-      if (page === "about" && push && getCurrentPageFromUrl() === "home") state.fromHome = true;
-      else if (page === "about" && !push && history.state?.page === "about") state = history.state;
+      state.depth = prev.depth || 0;
+      state.fromList = Boolean(prev.fromList);
     }
     if (push) history.pushState(state, "", url);
     else history.replaceState(state, "", url);
   }
 
-  function runPageInit(page) {
-    if (isInfoPage(page)) {
-      if (typeof window.initAboutPage === "function") window.initAboutPage();
-    }
+  function syncPage(page) {
+    root.dataset.page = "home";
+    document.body.dataset.page = "home";
+    if (page === "home") delete root.dataset.panel;
+    else root.dataset.panel = page;
+    window.dispatchEvent(new CustomEvent("y181:pagechange", { detail: { page } }));
   }
 
-  function resetScroll() {
-    document.querySelector(".page-card")?.scrollTo(0, 0);
-    document.querySelector(".layout")?.scrollTo(0, 0);
+  function loadPage(page, push = true, params = {}) {
+    if (!PAGES.includes(page)) { page = "home"; push = false; }
+    setUrl(page, push, params);
+    syncPage(page);
   }
-
-  function afterPageLoad(page, push, options = {}, request = routeRequest) {
-    syncCurrentPage(page);
-    setUrl(page, push, options);
-    if (push) resetScroll();
-    requestAnimationFrame(() => {
-      // 下一帧前已有新的导航：不再初始化这个页面（否则它会按新地址改写 URL）
-      if (request !== routeRequest) return;
-      runPageInit(page);
-    });
-  }
-
-  function setLoading(isLoading) {
-    main.style.opacity = isLoading ? "0.4" : "1";
-    main.style.pointerEvents = isLoading ? "none" : "";
-  }
-
-  /* -----------------------------------------------------------
-   * 导航令牌：每个用户导航意图（链接点击、浏览器前进后退、
-   * 动态页内部写入新历史记录）都会领取新令牌。
-   * 尚未完成的跨页请求在落地前核对令牌，过期则直接丢弃。
-   * ----------------------------------------------------------- */
-  let routeRequest = 0;
-  function beginNavigation() {
-    routeRequest += 1;
-    setLoading(false);
-    return routeRequest;
-  }
-  window._beginNavigation = beginNavigation;
-
-  async function loadPage(page, push = true, options = {}) {
-    const request = beginNavigation();
-    if (Object.prototype.hasOwnProperty.call(legacyRoutes, page)) {
-      const update = page === "update" && options.preserveUpdate
-        ? new URLSearchParams(window.location.search).get("update") || ""
-        : "";
-      options = { ...options, about: { tab: "activity", update } };
-      page = "activity";
-    }
-    if (isInfoPage(page)) {
-      const about = normalizeAbout(options.about || (options.preserveAbout ? aboutParamsFromUrl() : {}));
-      options = { ...options, about };
-      // 已挂载的就是这个骨架：只切换状态（动态页内打开 / 关闭单条更新），不重新加载
-      if (window.AboutPage?.isMounted() && window.AboutPage.canShow?.(about.tab)) {
-        syncCurrentPage(page);
-        window.AboutPage.go(about, { push });
-        return;
-      }
-    }
-    // 未知或已退役的路由统一 replace 回主页，涵盖旧历史记录与站内调用。
-    if (!Object.prototype.hasOwnProperty.call(pageMap, page)) {
-      page = "home";
-      push = false;
-      options = {};
-    }
-
-    // 主页和关于页在 #main-content 之外的全屏门户里：这里只清空内容区
-    if (PORTAL_PAGES.includes(page)) {
-      main.innerHTML = "";
-      afterPageLoad(page, push, options, request);
-      return;
-    }
-
-    const file = pageMap[page];
-    if (pageCache.has(file)) {
-      main.innerHTML = pageCache.get(file);
-      afterPageLoad(page, push, options, request);
-      return;
-    }
-
-    setLoading(true);
-
-    try {
-      const content = await fetchPageHtml(file);
-      if (request !== routeRequest) return;
-      main.innerHTML = content;
-      afterPageLoad(page, push, options, request);
-    } catch (err) {
-      if (request !== routeRequest) return;
-      console.error("页面切换失败：", err);
-      main.innerHTML = `<div style="padding:40px;text-align:center;color:#ef4444;">
-        <p>页面加载失败，请刷新后重试。</p>
-      </div>`;
-    } finally {
-      if (request === routeRequest) setLoading(false);
-    }
-  }
-
   window._loadPage = loadPage;
 
-  // 站内链接（门户、页面工具栏、动态页正文……）统一走路由；修饰键、新窗口、已被处理的点击保持默认行为
+  // 关掉打开着的那一层，回到主页
+  window._closePanel = () => {
+    if (history.state?.depth) history.go(-history.state.depth);
+    else loadPage("home");
+  };
+
+  // 站内链接统一走路由；修饰键、新窗口、已被处理的点击保持默认行为
   document.addEventListener("click", (event) => {
     if (event.defaultPrevented || event.button !== 0
       || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
     if (!link || (link.target && link.target !== "_self") || link.hasAttribute("download")) return;
     const href = link.getAttribute("href");
-    const page = getPageFromHref(href);
-    if (!page || !Object.prototype.hasOwnProperty.call(pageMap, page)) return;
+    const inSite = ["index.html", "./", "/"].includes(href) || href.startsWith("index.html?");
+    if (!inSite) return;
     event.preventDefault();
-    const options = isInfoPage(page) ? { about: aboutParamsFrom(href.split("?")[1] || "") } : {};
+    const search = href.split("?")[1] || "";
+    const page = pageFrom(search);
     // 已经在目标地址：不追加历史
-    if (href === `index.html${window.location.search}` || (page === "home" && getCurrentPageFromUrl() === "home")) return;
-    loadPage(page, true, options);
+    if (href === `index.html${window.location.search}` || (page === "home" && pageFrom(window.location.search) === "home")) return;
+    loadPage(page, true, activityParams(search));
   });
 
-  window.addEventListener("popstate", (e) => {
-    const state = e.state || {};
-    // 前进 / 后退本身就是新的导航意图：先作废尚未完成的跨页请求
-    beginNavigation();
+  window.addEventListener("popstate", () => syncPage(pageFrom(window.location.search)));
 
-    const page = canonicalPage(state.page || getCurrentPageFromUrl());
-
-    if (isInfoPage(page)) {
-      const about = aboutParamsFromUrl();
-      if (window.AboutPage?.isMounted() && window.AboutPage.canShow?.(about.tab)) {
-        syncCurrentPage(page);
-        window.AboutPage.syncFromUrl();
-      } else {
-        loadPage(page, false, { preserveAbout: true });
-      }
-      return;
-    }
-
-    loadPage(page, false);
-  });
-
-  const initialParams = new URLSearchParams(window.location.search);
-  const initialPage = getCurrentPageFromUrl();
-  syncCurrentPage(initialPage);
-
+  const initialPage = pageFrom(window.location.search);
   if (initialPage !== "home") {
-    loadPage(initialPage, false, {
-      preserveUpdate: initialParams.has("update"),
-      preserveAbout: isInfoPage(initialPage),
-    });
+    loadPage(initialPage, false, activityParams());
   } else {
-    // 门户自身的调试参数（如以后背景引擎的 ?debug=1）保留在地址里
-    history.replaceState({ page: "home" }, "", `index.html${initialParams.has("page") ? "" : window.location.search}`);
+    // 主页的调试参数（?bg=…）保留在地址里
+    const known = new URLSearchParams(window.location.search).has("page");
+    history.replaceState({ page: "home" }, "", `index.html${known ? "" : window.location.search}`);
+    syncPage("home");
   }
 });
 

@@ -211,7 +211,7 @@ npm run inline:critical
 作用:
 
 - 读取 `css/critical.css`。
-- 内联到 `index.html`(`14-sync-shell.mjs`、`15-version-assets.mjs` 也只处理这一个文档;`html/` 下的片段由 SPA 读取,不需要外壳)。
+- 内联到 `index.html`(`14-sync-shell.mjs`、`15-version-assets.mjs` 也只处理这一个文档)。
 - 把完整 `css/style.css` 改成异步加载。
 - 已有内联块会刷新到当前 critical CSS；重复执行不会重复插入，也不生成 `.bak`。
 
@@ -230,21 +230,20 @@ npm run aggregate:updates
 作用:
 
 - 扫描 `content/updates/*.md`。
-- 解析每篇更新日志里的标题、`@category`、`@meta`、`@date`、`@summary`、`@tags` 和 `@primary`。
-- 老日志没有显式声明 `@summary` / `@tags` / `@primary` 时,会根据标题和 `@meta` 自动推断摘要、标签和主分类。
-- 按日期倒序写入 `data/updates-index.json`,供更新页读取。
-- 运行结束会输出更新数量、日期范围、tag 分布和 primary 分布,方便检查分类是否合理。
+- 解析每篇日志的标题、`@date`、`@site`、`@version`、`@summary`,写入 `data/updates-index.json`,供更新页读取。
+- 日期新的在前;同一天先按分类(1.0 → 2.0、主站、Blog、Ledger、1.0),再按版本号从新到旧。
+- 缺标题、缺日期、`@site` 写错或该写版本没写,会直接报错并指出是哪个文件。
 
-常用 metadata:
+字段(写在标题下面,每行一个):
 
 | 字段 | 说明 |
 | --- | --- |
-| `@category: 建站日志` | 更新所属栏目。不填时默认为 `建站日志` |
-| `@meta: 新增 / 优化 / 修复...` | 用于展示和自动推断标签的简短说明 |
-| `@date: YYYY-MM-DD` | 更新日期。不填时会尝试从文件名推断 |
-| `@summary: 文本` | 更新摘要。不填时从正文自动截取 |
-| `@tags: feature, mobile` | 细分标签,可用 `feature`、`visual`、`perf`、`fix`、`mobile` |
-| `@primary: feature` | 主分类,可用 `feature`、`optimization`、`fix` |
+| `@site: blog` | 属于哪个站:`home`、`blog`、`ledger`;`series` 是 1.0 → 2.0 那篇。1.0 时期的日志没有这个字段,自动归为 `v1` |
+| `@version: 2.13–2.17` | 对应的版本,一个或一段(中间用 –)。`home`、`blog`、`ledger` 必填 |
+| `@date: YYYY-MM-DD` | 更新日期。不填时从文件名推断 |
+| `@summary: 文本` | 列表上的两行摘要。不填时从正文自动截取 |
+
+旧日志里的 `@category`、`@meta`、`@tags`、`@primary` 现在不用了,留着不影响。
 
 新增或修改 `content/updates/` 里的日志后,重新运行一次这个命令即可刷新更新页索引。
 
@@ -252,7 +251,7 @@ npm run aggregate:updates
 
 ### updates-index.json
 
-这是 `6-aggregate-updates.mjs` 生成的更新页索引数据。更新页会读取其中的 `title`、`date`、`category`、`meta`、`summary`、`tags` 和 `primary` 来渲染列表、筛选和统计。
+这是 `6-aggregate-updates.mjs` 生成的更新页索引数据。更新页用其中的 `file`、`title`、`date`、`site`、`version`、`summary` 渲染列表和筛选。
 
 这个文件通常不手写维护。需要刷新时重新运行:
 
@@ -264,11 +263,10 @@ npm run aggregate:updates
 
 ### 新增更新日志
 
-1. 在 `content/updates/` 新增一篇 `YYYY-MM-DD.md`。
-2. 写入标题和必要 metadata,例如 `@category`、`@meta`、`@date`。
-3. 如需精确控制列表展示,补充 `@summary`、`@tags`、`@primary`。
-4. 运行 `npm run aggregate:updates`。
-5. 检查 `data/updates-index.json` 和更新页展示。
+1. 在 `content/updates/` 新增一篇 `YYYY-MM-DD-<英文短名>.md`(文件名会出现在网址里,发布后不要改)。
+2. 写标题和 `@site`、`@version`、`@date`、`@summary`,正文小标题用 `##`;支持的写法见 `js/update.js`。
+3. 图片放 `assets/updates/`,用 webp,正文里写 `![说明](/assets/updates/文件名.webp)`,独占一行。
+4. 运行 `npm run aggregate:updates`,检查更新页。
 
 ### 新增主页音乐
 
@@ -288,10 +286,10 @@ npm run music:covers
 
 然后检查 `data/playlist.json`、`assets/music/covers/` 和主页播放器。
 
-### 动态页(更新日志)
+### 更新页
 
-- 动态页(`?page=activity`)的更新区直接挂载 `html/update.html` 的原骨架,改这个片段的结构即可,不要在 `html/activity.html` 里复制。
-- 更新区读取 `data/updates-index.json`(`npm run aggregate:updates` 生成)。
+- 更新页(`?page=activity`)是主页上的一层:外壳在 `index.html`,内容由 `js/update.js` 生成,样式在 `css/scss/pages/_portal-updates.scss`。
+- 它读取 `data/updates-index.json`(`npm run aggregate:updates` 生成)。
 - 站点统计分区(`html/stats.html`、`js/stats.js`、`_stats.scss`)已于 2026-12 删除,等待重构,可从 Git 历史恢复。
 - 统计数据流水线(`7-aggregate-stats.mjs`、`npm run aggregate:stats`、`data/stats.json`、`data/site-meta.json`、`data/notes-index.json` 与 `content/` 下的笔记副本、每月快照的 GitHub Action)也已删除;笔记以 Blog 子站为准,重建统计时从各子站取数据。
 - 本地预览:`python scripts/phase1-preview.py`(支持音频字节范围请求的静态服务器)。

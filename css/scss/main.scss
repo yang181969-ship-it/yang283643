@@ -30,17 +30,13 @@
 @use 'components/theme-panel';
 @use 'components/floating-btns';
 @use 'components/rail-widget';
-@use 'components/update-hero';
-@use 'components/update-calendar';
 
-// ---------- 4. 页面层 ----------
-@use 'pages/about';
-@use 'pages/update';
-
-// ---------- 5. 主题层（最后加载）----------
+// ---------- 4. 主题层 ----------
 @use 'themes/dark';
 
+// ---------- 5. 外壳、页面层 ----------
 @use 'layout/shell';
 @use 'layout/site-bar';
 @use 'pages/portal';
 @use 'pages/portal-about';
+@use 'pages/portal-updates';

@@ -43,33 +43,13 @@
   box-shadow: var(--paper-shadow);
 }
 
-// ----- 长文阅读面：背景不透明度有保护下限，不随普通卡片降到 45% -----
-@mixin reading-surface {
-  background: var(--paper-bg-reading);
-}
-
-// ----- 可点击卡片的轻微反馈 -----
-// 只给整卡可点击的卡片用（笔记条目、更新条目）；静态信息卡片不整体上浮。
-@mixin card-hover {
-  transition:
-    transform var(--dur-glass) var(--ease-glass),
-    box-shadow var(--dur-glass) var(--ease-glass);
-
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--paper-shadow-hover);
-  }
-
-  &:active {
-    transform: translateY(0);
-    transition:
-      transform var(--dur-glass-quick) var(--ease-glass-quick),
-      box-shadow var(--dur-glass-quick) var(--ease-glass-quick);
-    box-shadow: var(--paper-shadow);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--primary);
-    outline-offset: 2px;
-  }
+// ============================================================
+// 深色毛玻璃：关于页、更新页的玻璃块
+// 祖先元素不能有 opacity / filter / mask，否则 backdrop-filter 失效。
+// ============================================================
+@mixin portal-glass {
+  border-radius: 14px;
+  background: rgb(13 18 28 / .36);
+  -webkit-backdrop-filter: blur(26px) saturate(1.45) brightness(.78);
+  backdrop-filter: blur(26px) saturate(1.45) brightness(.78);
 }

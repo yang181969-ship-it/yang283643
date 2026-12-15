@@ -26,31 +26,34 @@ script of `index.html` (`live: false` = shown dimmed as "coming soon", legacy re
   single constant `STRENGTH`. To add pictures, see the header of `js/portal-bg.js`.
   The former "Endless Valley" canvas scene (`js/endless-valley.js`, source in `../endless-valley`) is kept but no longer loaded.
   There is no startup loader any more.
-- **About** (`?page=about`): a layer on top of the portal, not a separate document: `data-page` stays `home` and
-  `:root[data-panel="about"]` shows `[data-portal-about]` (markup in `index.html`, styles in `pages/_portal-about.scss`,
-  open / close / focus and sub-site links in `js/portal.js`). Frosted-glass blocks; use `div`, not `section` / `footer`
-  (old global styles give those a white background). Its "更新" tab links to Activity; add a "统计" tab once that page exists
+- **About** (`?page=about`) and **Activity** (`?page=activity`) are layers on top of the portal, not separate documents:
+  `data-page` stays `home` and `:root[data-panel="about|activity"]` shows the matching `[data-portal-panel]` (markup in
+  `index.html`). Open / close / focus and the sub-site links are in `js/portal.js`. Frosted-glass blocks use the
+  `portal-glass` mixin; the shared shell is styled in `pages/_portal-about.scss`. Use `div`, not `section` / `footer`
+  (old global styles give those a white background). Add a "统计" tab to both once that page exists
   (and put "统计" back into the "能看" list).
-- **Activity** (`?page=activity`): update timeline; update detail `&update=...`. The site stats section was removed
-  in 2026-12 and is waiting for a rebuild (recover `html/stats.html`, `js/stats.js`, `_stats.scss` from Git history).
+- **Activity** is the update log: site filter on the left (with each site's current version), timeline on the right, an entry
+  opens in place (`&update=...`). Content: `js/update.js`, styles: `pages/_portal-updates.scss`, entries:
+  `content/updates/*.md` (fields in `scripts/README.md`). The 19 entries from the 1.0 era have no `@site`, are grouped as
+  "1.0" and must be kept as they are. Ledger entries describe features only: no amounts, accounts, bank names, sign-in
+  details or screenshots.
 
-The old About page (`html/about.html`) was removed in 2026-12 and replaced by the layer above.
-Activity is loaded into `#main-content` by `js/main.js`; its controller is still called `js/about.js` (`window.AboutPage`)
-and its styles keep the `.about-*` class names in `pages/_about.scss`.
-Its top bar (`templates/site-shell.html`, `.site-bar`) has "← Ethan Xu" plus Music and appearance settings.
-There is no sidebar or bottom navigation any more.
+Nothing is loaded into `#main-content` any more: `.layout`, its top bar (`templates/site-shell.html`, `.site-bar`) and the
+appearance settings are leftovers of the old Activity page and are never shown.
+
+The old stats section was removed in 2026-12 and is waiting for a rebuild
+(recover `html/stats.html`, `js/stats.js`, `_stats.scss` from Git history).
 
 Old URLs are only redirects (head script of `index.html`): `?page=stats|update`, `?page=about&tab=stats|update`
 → Activity; `?page=notes` → Blog; `?page=life|anime|gallery` → Life / Shelf once live, home until then.
 Do not add new links to them. The old Notes / Life / Gallery / Anime pages, home cards, search, calendar and
 focus timer were removed in 2026-12 (recover them from Git history if a sub-site needs them).
-`html/update.html` is the fragment mounted by Activity; `html/notes-detail.html` only redirects to Blog.
+`html/notes-detail.html` only redirects to Blog.
 The stats data pipeline (`scripts/7-aggregate-stats.mjs`, `data/stats.json`, `data/site-meta.json`, `data/notes-index.json`,
 the note copies under `content/` and the monthly GitHub Action) was removed in 2026-12 as well; notes live in Blog,
 and a future stats page should read from the sub-sites.
 
-The design direction is a calm, immersive portal for the main site and a card-based paper style for
-Activity, with theme-color support, dark mode, and optimized page performance.
+The design direction is a calm, immersive portal with dark frosted-glass layers on top, and optimized page performance.
 
 ---
 
@@ -80,7 +83,7 @@ assets/      Static assets, images, decorations, gallery materials
 content/     Markdown content (update logs)
 css/         CSS and SCSS source files (edit css/scss/, then build css/style.css)
 data/        JSON or data files
-html/        Page HTML fragments loaded into index.html, plus standalone detail pages
+html/        Standalone redirect page for old note URLs
 js/          JavaScript files
 scripts/     Build, data-generation and browser-check scripts (see scripts/README.md)
 templates/   Shared shell / tool markup synced into the HTML documents
@@ -96,16 +99,16 @@ instead of editing them by hand.
 
 ## 4. Routing
 
-All in-site navigation goes through the router in `js/main.js` (`window._loadPage(page, push, options)`),
-which also guards against stale asynchronous page loads. Do not build a second router.
+All in-site navigation goes through the router in `js/main.js` (`window._loadPage(page, push, params)`, `window._closePanel()`).
+It fires `y181:pagechange`; page scripts read the address again from there. Do not build a second router.
 
 ```text
 Home      index.html
 About     index.html?page=about
-Activity  index.html?page=activity[&update=<file name of content/updates/*.md without .md>]
+Activity  index.html?page=activity[&site=home|blog|ledger|series|v1][&update=<file name of content/updates/*.md without .md>]
 ```
 
-Page scripts must check that their DOM is still mounted before applying asynchronous results.
+Page scripts must check that the address has not changed before applying asynchronous results.
 
 ## 5. 版本号
 
@@ -116,9 +119,9 @@ Page scripts must check that their DOM is still mounted before applying asynchro
   所以不要用 `--no-verify` 跳过钩子。
 - 开新大版本由用户决定；用户说开时运行 `npm run release:major`，下一次提交就是 N.0。
 - 合并冲突或 `--amend` 之后版本可能差 1：运行 `node scripts/version.mjs --sync` 重算（不管它，下次提交也会自动纠正）。
-- 页面上的版本：动态页顶部「各站版本」卡片（`html/activity.html` + `js/about.js`），读主站的 `data/version.json`
+- 页面上的版本：更新页左边的分类（`js/update.js`），读主站的 `data/version.json`
   （Cloudflare Pages 不部署根目录的 `version.json`，`.githooks/pre-commit` 每次提交时复制一份到 `data/`），
   和 `window.y181Sites` 里 `live: true` 子站的 `<url>/version.json`。新子站上线时要提供带
-  `Access-Control-Allow-Origin` 的 `/version.json`，否则卡片显示「暂时读不到」。
+  `Access-Control-Allow-Origin` 的 `/version.json`，读不到时显示日志里写到的最新版本。
 - `package.json` 里的 `version` 不是网站版本，不用管。
 - `scripts/version.mjs` 在 Home、Blog、X-UI 三个仓库里是同一份，改的时候三处一起改。

@@ -1,17 +1,12 @@
 // ============================================================
-// 关于页 .portal-about（index.html 中 [data-portal-about]）
-// 主页上的一层：:root[data-panel="about"] 时显示，主页 UI 淡出，背景图留着、稍微压暗。
+// 关于页 .portal-about（index.html 中 [data-portal-panel="about"]）；更新页也用这套外壳，见 _portal-updates.scss
+// 主页上的一层：:root[data-panel="about"]（或 activity）时显示对应的那一块，主页 UI 淡出，背景图留着、稍微压暗。
 // 左边是名字、标签、为什么做、联系方式；右边铺开几块：五个子站、能看 / 不能看、指南、怎么做的。
 // 窄屏（≤1080px）排成一列，联系方式挪到最后。
 // 标记里用 div，不用 section / footer：旧的全局样式会给它们加白底。
 // ============================================================
 
-@mixin glass {
-  border-radius: 14px;
-  background: rgb(13 18 28 / .36);
-  -webkit-backdrop-filter: blur(26px) saturate(1.45) brightness(.78);
-  backdrop-filter: blur(26px) saturate(1.45) brightness(.78);
-}
+@use '../abstracts/mixins' as *;
 
 // ---------- 打开时的主页 ----------
 .portal-scene::before {
@@ -27,11 +22,13 @@
 
 .portal-ui { transition: opacity .25s ease; }
 
-:root[data-panel="about"] {
+:root[data-panel] {
   .portal-scene::before { opacity: .16; }
   .portal-ui { opacity: 0; pointer-events: none; }
-  .portal-about { display: grid; }
 }
+
+:root[data-panel="about"] [data-portal-panel="about"],
+:root[data-panel="activity"] [data-portal-panel="activity"] { display: grid; }
 
 // ---------- 布局 ----------
 .portal-about {
@@ -160,7 +157,7 @@
 
 // ---------- 玻璃块 ----------
 .portal-about__block {
-  @include glass;
+  @include portal-glass;
   padding: 20px 22px;
 
   li + li,
@@ -226,7 +223,7 @@
 }
 
 .portal-about .portal-about__site {
-  @include glass;
+  @include portal-glass;
   grid-column: span 3;
   display: grid;
   grid-template-columns: 34px 1fr;

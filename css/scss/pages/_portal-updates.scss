@@ -1,0 +1,377 @@
+// ============================================================
+// 更新页 .portal-updates（index.html 中 [data-portal-panel="activity"]，内容由 js/update.js 生成）
+// 外壳（名字、标签、关闭按钮、玻璃块）沿用 _portal-about.scss，这里只写更新页自己的部分：
+// 左下的分类、右边的时间线、正文、放大的图片。
+// ============================================================
+
+@use '../abstracts/mixins' as *;
+
+.portal-updates {
+  .portal-about__board { margin: 0 auto; }
+
+  // 左边不跟着滚；--left-top 让名字和关于页停在同一处（js/update.js 量的）
+  .portal-about__left {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    justify-content: flex-start;
+    height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 80px);
+    padding-top: var(--left-top, 0px);
+  }
+
+  :is(ol, figure) { margin: 0; padding: 0; }
+  ol { list-style: none; }
+}
+
+// ---------- 分类 ----------
+.portal-updates__sites {
+  padding: 10px;
+
+  a {
+    display: grid;
+    grid-template-columns: 5.6em 1fr auto;
+    gap: 12px;
+    align-items: baseline;
+    padding: 9px 12px;
+    border-radius: 8px;
+    transition: background-color .18s ease;
+
+    &:hover { background: rgb(255 255 255 / .06); }
+
+    // 底色再亮，最亮的背景图上次要文字的对比度就不到 4.5 了
+    &[aria-current] {
+      background: rgb(255 255 255 / .1);
+      font-weight: 600;
+    }
+  }
+}
+
+.portal-updates__now,
+.portal-updates__count {
+  color: var(--about-soft);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+
+  small { margin-left: 10px; font-size: 13px; }
+  i { font-style: normal; }
+}
+
+// ---------- 时间线 ----------
+.portal-updates__main { min-width: 0; }
+
+.portal-updates .portal-updates__month {
+  margin: 30px 0 12px 28px;
+  text-shadow: var(--portal-shadow);
+
+  &:first-child { margin-top: 0; }
+}
+
+.portal-updates__list > li {
+  position: relative;
+  padding: 0 0 12px 28px;
+
+  // 竖线
+  &::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 5px;
+    width: 1.5px;
+    background: rgb(255 255 255 / .42);
+  }
+
+  &:last-child::before { bottom: 12px; }
+
+  // 圆点
+  &::after {
+    content: "";
+    position: absolute;
+    top: 29px;
+    left: 0;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 0 4px rgb(13 18 28 / .3);
+  }
+}
+
+.portal-updates__item {
+  @include portal-glass;
+  display: grid;
+  grid-template-columns: 4.4em minmax(0, 1fr) auto;
+  gap: 0 18px;
+  padding: 17px 22px 18px;
+  transition: background-color .2s ease;
+
+  &:hover { background: rgb(60 74 100 / .42); }
+  .portal-updates &:focus-visible { border-radius: 14px; }
+
+  time {
+    font-size: 22px;
+    font-weight: 300;
+    line-height: 28px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  strong {
+    display: block;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 28px;
+    text-wrap: pretty;
+  }
+
+  // 1.0 → 2.0 那一篇
+  &.is-milestone strong { font-size: 21px; }
+
+  // NEW
+  em {
+    display: inline-block;
+    margin-right: 8px;
+    padding: 0 7px;
+    border-radius: 5px;
+    background: #fff;
+    color: #1b2434;
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 700;
+    letter-spacing: .04em;
+    line-height: 18px;
+    vertical-align: 2px;
+  }
+}
+
+.portal-updates__summary {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 3px;
+  color: var(--about-soft);
+  line-height: 1.65;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.portal-updates__tag {
+  color: var(--about-soft);
+  font-size: 13px;
+  line-height: 28px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+
+  b { margin-left: 6px; font-weight: 400; }
+}
+
+// ---------- 正文 ----------
+.portal-updates__article { padding: 22px 34px 40px; }
+
+.portal-updates .portal-updates__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: -5px;
+  padding: 4px 0;
+  color: var(--about-soft);
+
+  svg { width: 18px; height: 18px; }
+  &:hover { text-decoration: underline; text-underline-offset: 4px; }
+}
+
+.portal-updates .portal-updates__title {
+  margin: 16px 0 6px;
+  outline: 0;
+  font-size: 26px;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+.portal-updates .portal-updates__meta {
+  display: flex;
+  gap: 14px;
+  color: var(--about-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.portal-updates .portal-updates__body {
+  margin-top: 26px;
+  font-size: 16px;
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+
+  > * + * { margin-top: 1em; }
+  h2 { margin: 0; font-size: 20px; }
+  h3 { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.5; }
+  > * + h2 { margin-top: 2em; }
+  > * + h3 { margin-top: 1.6em; }
+  > * + figure { margin-top: 1.5em; }
+  > :is(h2, h3) + * { margin-top: .6em; }
+
+  li {
+    position: relative;
+    padding-left: 20px;
+
+    + li { margin-top: .3em; }
+
+    &::before {
+      content: "";
+      position: absolute;
+      top: .78em;
+      left: 4px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+  }
+
+  strong { font-weight: 700; }
+
+  hr {
+    height: 1px;
+    margin: 2em 0 0;
+    border: 0;
+    background: rgb(255 255 255 / .2);
+
+    + h2 { margin-top: 1.4em; }
+  }
+
+  code {
+    padding: .1em .4em;
+    border-radius: 5px;
+    background: rgb(255 255 255 / .14);
+    font-family: Consolas, "SF Mono", Menlo, "Microsoft YaHei", "PingFang SC", monospace;
+    font-size: .9em;
+  }
+
+  pre {
+    overflow-x: auto;
+    margin-bottom: 0;
+    padding: 14px 18px;
+    border-radius: 10px;
+    background: rgb(6 9 15 / .42);
+    line-height: 1.7;
+
+    code { padding: 0; background: none; overflow-wrap: normal; }
+  }
+
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+
+  :is(th, td) {
+    padding: 9px 14px 9px 0;
+    border-bottom: 1px solid rgb(255 255 255 / .2);
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: normal;
+  }
+
+  th { font-weight: 600; white-space: nowrap; }
+
+  img {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: 76vh;
+    margin: 0 auto;
+    border-radius: 8px;
+  }
+
+  figcaption {
+    margin-top: 8px;
+    color: var(--about-soft);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+}
+
+.portal-updates__table { overflow-x: auto; }
+
+.portal-updates__zoom {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  cursor: zoom-in;
+}
+
+// ---------- 放大的图片 ----------
+.portal-updates__viewer {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 24px;
+  border: 0;
+  background: none;
+  cursor: zoom-out;
+
+  &[open] { display: grid; place-items: center; }
+  &::backdrop { background: rgb(6 9 15 / .88); }
+
+  img {
+    max-width: 100%;
+    max-height: calc(100dvh - 48px);
+    border-radius: 6px;
+  }
+}
+
+// ---------- 入场：动画加在每一块自己身上（加在外层会让毛玻璃失效） ----------
+@media (prefers-reduced-motion: no-preference) {
+  .portal-updates__item { animation: portal-about-in .3s cubic-bezier(.2, .7, .2, 1) backwards; }
+}
+
+// ---------- 平板、手机 ----------
+@media (max-width: 1080px) {
+  .portal-updates {
+    .portal-about__board { max-width: 720px; }
+    .portal-about__left { display: contents; }
+  }
+
+  // 分类横着排，放不下就左右滑
+  .portal-updates__sites {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    padding: 6px;
+    scrollbar-width: none;
+
+    a {
+      flex: none;
+      display: flex;
+      gap: 7px;
+      padding: 7px 13px;
+      white-space: nowrap;
+
+      > span:nth-child(2) { display: none; }
+    }
+  }
+
+  .portal-updates__count i { display: none; }
+  .portal-updates__main { margin-top: 6px; }
+}
+
+@media (max-width: 640px) {
+  .portal-updates .portal-updates__month { margin-left: 22px; }
+
+  .portal-updates__list > li {
+    padding-left: 22px;
+    &::after { top: 21px; left: 1px; width: 9px; height: 9px; }
+  }
+
+  .portal-updates__item {
+    grid-template-columns: 1fr auto;
+    gap: 0 12px;
+    padding: 13px 16px 15px;
+
+    time { font-size: 18px; line-height: 26px; }
+  }
+
+  .portal-updates__text { grid-row: 2; grid-column: 1 / -1; }
+  .portal-updates__tag { line-height: 26px; }
+  .portal-updates__article { padding: 14px 18px 28px; }
+  .portal-updates .portal-updates__title { margin-top: 10px; font-size: 22px; }
+}

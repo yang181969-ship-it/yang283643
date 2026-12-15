@@ -6,7 +6,8 @@
  * - 子站入口：链接与是否上线来自头部脚本的 window.y181Sites（唯一配置来源）。
  *   未上线的入口半透明，点击只提示「即将上线」，不跳转。
  * - 版权年份自动更新。
- * - 关于页（?page=about）是门户上的一层：路由在 js/main.js，这里管焦点、关闭（×、Esc、点空白处）和子站链接。
+ * - 关于页、更新页是门户上的两层（[data-portal-panel]）：路由在 js/main.js，这里管焦点、关闭（×、Esc、点空白处）
+ *   和关于页的子站链接；更新页的内容在 js/update.js。
  * - 背景图在 js/portal-bg.js。
  * ============================================================= */
 (() => {
@@ -91,14 +92,14 @@
     });
   });
 
-  /* ---------- 关于页 ---------- */
+  /* ---------- 关于页、更新页 ---------- */
   const ui = portal.querySelector(".portal-ui");
-  const about = portal.querySelector("[data-portal-about]");
   const aboutOpen = portal.querySelector("[data-about-open]");
-  let aboutShown = false;
+  const panels = [...portal.querySelectorAll("[data-portal-panel]")];
+  let shown = "";
 
   // 图标取自主页入口，链接与是否上线取自 window.y181Sites
-  about.querySelectorAll("[data-about-site]").forEach((tile) => {
+  portal.querySelectorAll("[data-about-site]").forEach((tile) => {
     const id = tile.dataset.aboutSite;
     const icon = portal.querySelector(`[data-site="${id}"] > svg`);
     if (icon) tile.prepend(icon.cloneNode(true));
@@ -106,33 +107,29 @@
     else tile.classList.add("is-soon");
   });
 
-  function syncAbout() {
-    const show = root.dataset.panel === "about";
-    if (show === aboutShown) return;
-    aboutShown = show;
-    ui.inert = show; // 主页 UI 这时看不见，也不该被 Tab 到
-    if (show) {
-      about.scrollTop = 0;
-      about.focus({ preventScroll: true });
-    } else if (root.dataset.page === "home") {
+  function syncPanel() {
+    const show = root.dataset.panel || "";
+    if (show === shown) return;
+    shown = show;
+    ui.inert = Boolean(show); // 主页 UI 这时看不见，也不该被 Tab 到
+    const panel = panels.find((p) => p.dataset.portalPanel === show);
+    if (panel) {
+      panel.scrollTop = 0;
+      panel.focus({ preventScroll: true });
+    } else {
       aboutOpen.focus({ preventScroll: true });
     }
   }
 
-  function closeAbout() {
-    if (history.state?.fromHome) history.back();
-    else window._loadPage?.("home");
-  }
-
-  about.addEventListener("click", (event) => {
-    const blank = event.target === about
+  panels.forEach((panel) => panel.addEventListener("click", (event) => {
+    const blank = event.target === panel
       || event.target.matches(".portal-about__board, .portal-about__left, .portal-about__right, .portal-about__sites");
-    if (blank || event.target.closest("[data-about-close]")) closeAbout();
-  });
+    if (blank || event.target.closest("[data-panel-close]")) window._closePanel();
+  }));
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && aboutShown && !event.defaultPrevented && !document.querySelector("dialog[open]")) closeAbout();
+    if (event.key === "Escape" && shown && !event.defaultPrevented && !document.querySelector("dialog[open]")) window._closePanel();
   });
-  window.addEventListener("y181:pagechange", syncAbout);
+  window.addEventListener("y181:pagechange", syncPanel);
 
   tick();
 })();
