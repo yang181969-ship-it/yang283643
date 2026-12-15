@@ -1,5 +1,13 @@
 [
   {
+    "file": "content/updates/2026-12-15-updates.md",
+    "title": "更新页：时间线还在，换了个地方",
+    "date": "2026-12-15",
+    "site": "home",
+    "version": "2.16",
+    "summary": "更新页重做，和关于页一样浮在主页上。时间线留下来了，改成按网站分类；2.0 以来的 17 篇日志也一次补齐。"
+  },
+  {
     "file": "content/updates/2026-12-15-about.md",
     "title": "关于页回来了",
     "date": "2026-12-15",
