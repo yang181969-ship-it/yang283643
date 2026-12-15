@@ -1,42 +1,13 @@
 // ============================================================
-// Yang181969 个人网站 - 样式入口
-//
-// 加载顺序（按 ITCSS 架构，从通用到具体）：
-//   1. abstracts   抽象层（变量、mixin）—— 不产出 CSS
-//   2. base        基础层（CSS 变量、重置、全局样式）
-//   3. layout      布局层（grid、外壳、顶栏）
-//   4. components  组件层（卡片、主题面板、音乐 ...）
-//   5. pages       页面层（各页面的专属样式）
-//   6. themes      主题层（必须最后加载，才能覆盖前面的样式）
-//
-// 修改样式时：
-//   - 改主题色/尺寸 → base/_theme-vars.scss
-//   - 改断点/z-index → abstracts/_variables.scss
-//   - 改通用效果 → abstracts/_mixins.scss
-//   - 改某页面 → pages/_<页面名>.scss
-//   - 改暗色模式 → themes/_dark.scss
+// 样式入口 → css/style.css（异步加载）。critical.scss 是首屏要用的那部分，内联在 index.html 里。
+//   改变量 → base/_theme-vars.scss        改玻璃块 → abstracts/_mixins.scss
+//   改某页面 → pages/_portal*.scss        改音乐面板 → components/_rail-widget.scss、layout/_shell.scss
 // ============================================================
 
-// ---------- 1. 基础层 ----------
 @use 'base/theme-vars';
 @use 'base/reset';
-@use 'base/canvas';
-
-// ---------- 2. 布局层 ----------
-@use 'layout/layout';
-
-// ---------- 3. 组件层 ----------
-@use 'components/card';
-@use 'components/theme-panel';
-@use 'components/floating-btns';
 @use 'components/rail-widget';
-
-// ---------- 4. 主题层 ----------
-@use 'themes/dark';
-
-// ---------- 5. 外壳、页面层 ----------
 @use 'layout/shell';
-@use 'layout/site-bar';
 @use 'pages/portal';
 @use 'pages/portal-about';
 @use 'pages/portal-updates';

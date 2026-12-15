@@ -1,5 +1,4 @@
-// Shared shell buttons and native top-layer tool panels. Included in Critical CSS too.
-// The page bar itself lives in _site-bar.scss. Breakpoint: CSS viewport ≤900px mobile, ≥901px desktop.
+// 面板（现在只有音乐面板，开关在 js/site-shell.js）和安全区。critical.css 里也有。窄屏的界线是 900px。
 //   --safe-*             system safe areas, counted exactly once (here). The viewport meta has no
 //                        viewport-fit=cover, so browsers lay the page out inside the safe area and report 0;
 //                        the env() terms only take effect if that ever changes.
@@ -7,7 +6,7 @@
   --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px); --safe-right: env(safe-area-inset-right, 0px);
 }
-// Shared tool-panel tokens: one radius / spacing / close button / motion scale for every widget panel.
+// Shared tool-panel tokens: one radius / spacing / close button / motion scale.
 //   --tool-pad          content padding (sides + bottom)
 //   --tool-close-inset  distance of the close button from the panel's top and right edge
 :root {
@@ -16,29 +15,16 @@
   --tool-dur: 200ms; --tool-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --tool-ring: 0 0 0 3px hsla(var(--primary-hue), 80%, 60%, 0.18);
 }
-.shell-button, .tool-close {
+.tool-close {
   font: inherit; color: var(--text-main); cursor: pointer;
   border: 0; background: transparent;
 }
-.shell-button {
-  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px;
-  padding: 10px 14px; border-radius: 12px; text-align: left; flex-shrink: 0;
-  svg { width: 22px; height: 22px; flex: 0 0 22px; }
-  &:hover, &[aria-expanded="true"] { background: var(--primary-soft); color: var(--primary-dark); }
-}
-.shell-button:focus-visible, .tool-close:focus-visible {
+.tool-close:focus-visible {
   outline: 2px solid var(--primary); outline-offset: -2px;
 }
 // Music button: progress ring around the note, bound to the real audio progress (music-player.js).
 // Shown only while the audio is actually playing; paused / ended / stopped falls back to the plain note.
 .music-glyph { position: relative; display: inline-flex; flex: 0 0 22px; width: 22px; height: 22px; }
-.shell-button .music-glyph__note { transition: transform var(--tool-dur) var(--tool-ease); }
-.shell-button .music-ring {
-  position: absolute; top: -6px; left: -6px; width: 34px; height: 34px; flex: none;
-  overflow: visible; pointer-events: none; transform: rotate(-90deg);
-  opacity: 0; transition: opacity var(--tool-dur) ease;
-  circle { fill: none; stroke-width: 1.75; }
-}
 .music-ring__track { stroke: currentColor; opacity: .14; }
 .music-ring__progress {
   stroke: var(--primary); stroke-linecap: round;
@@ -51,8 +37,7 @@
 }
 
 // ---------- Tool panels ----------
-// Modal (music): native showModal(), dimmed + blurred backdrop.
-// Theme: non-modal popover opened with dialog.show(); no backdrop, page stays usable.
+// Native showModal(), dimmed + blurred backdrop.
 .tool-dialog {
   padding: var(--tool-close-inset) var(--tool-pad) var(--tool-pad);
   width: min(440px, calc(100vw - 24px)); max-width: none;
@@ -67,7 +52,6 @@
   &[open]::backdrop { animation: tool-fade var(--tool-dur) ease-out; }
   // Each widget sizes its own content inside the panel (_rail-widget.scss).
   .rail-widget { width: 100%; height: auto; transform: none; }
-  .theme-panel { display: block; position: static; width: 100%; padding: 0; border: 0; box-shadow: none; background: transparent; }
 }
 @keyframes tool-in { from { opacity: 0; transform: translateY(8px) scale(.985); } }
 @keyframes tool-fade { from { opacity: 0; } }
@@ -99,21 +83,6 @@
   > .tool-heading { flex: none; }
 }
 
-// Theme popover: anchored by site-shell.js (left/top), always within the viewport.
-.tool-dialog--popover {
-  position: fixed; inset: auto; margin: 0; z-index: 1000;
-  width: min(304px, calc(100vw - 16px)); padding: 14px 16px 16px; overflow: auto;
-  border-radius: 20px; box-shadow: var(--paper-shadow-panel);
-  &[open] { animation: popover-in-right 180ms var(--tool-ease); }
-  &[data-side="bottom"][open] { animation-name: popover-in-bottom; }
-  --tool-close: 32px; --tool-close-inset: 12px; --tool-pad: 16px;
-  .tool-heading { margin-bottom: 10px; }
-  .tool-heading h2 { font-size: 15px; }
-  .tool-close svg { width: 14px; height: 14px; }
-}
-@keyframes popover-in-right { from { opacity: 0; transform: translateX(-6px); } }
-@keyframes popover-in-bottom { from { opacity: 0; transform: translateY(-6px); } }
-
 // Shared slider look (music progress + volume): one track, one thumb, theme colored.
 .music-slider {
   --value: 0%;
@@ -142,7 +111,7 @@
 @media (max-width: 900px) {
   // Mobile panels: centered floating cards, never full screen; per-panel sizes live in each widget file.
   :root { --tool-pad: 16px; --tool-close-inset: 12px; }
-  .tool-dialog:where(:not(.tool-dialog--popover)) {
+  .tool-dialog {
     --tool-radius: 20px; --tool-safe-h: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
     width: min(90vw, 420px); max-height: min(75dvh, var(--tool-safe-h));
   }
@@ -159,7 +128,7 @@
     mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
   }
   // Landscape phones: little height to spare, let panels use most of it.
-  @media (max-height: 560px) { .tool-dialog:where(:not(.tool-dialog--popover)) { max-height: var(--tool-safe-h); } }
+  @media (max-height: 560px) { .tool-dialog { max-height: var(--tool-safe-h); } }
 }
 @media (prefers-reduced-motion: reduce) {
   .tool-dialog, .tool-dialog *, .tool-dialog::backdrop { transition: none !important; animation: none !important; }

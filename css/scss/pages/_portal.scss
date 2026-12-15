@@ -1,5 +1,5 @@
 // ============================================================
-// 主页全屏门户 .portal(index.html 中 [data-portal],只在 data-page="home" 时显示)
+// 主页全屏门户 .portal(index.html 中 [data-portal])
 // 自上而下:署名 → 时间与日期 → 留白(背景)→ 五个子站入口 → 版权
 // 左下:Email、GitHub;右下:音乐、网页动态。
 // 门户始终叠在风景背景上,文字统一为白色,不跟随明暗主题。
@@ -18,15 +18,12 @@
   position: fixed;
   inset: 0;
   z-index: 50;
-  display: none;
   overflow: hidden;
   background: #56788f;
   color: var(--portal-ink);
   font-family: "Segoe UI", "SF Pro Display", system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
   -webkit-tap-highlight-color: transparent;
 }
-
-:root[data-page="home"] .portal { display: block; }
 
 // ---------- 背景图(图层由 js/portal-bg.js 放进来) ----------
 .portal-scene {

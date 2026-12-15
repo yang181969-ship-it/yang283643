@@ -1,50 +1,5 @@
 // ============================================================
-// 通用 Mixin
-// ============================================================
-
-@use 'variables' as *;
-
-// ----- 响应式断点 mixin -----
-@mixin small {
-  @media (max-width: $bp-small) { @content; }
-}
-
-@mixin mobile {
-  @media (max-width: $bp-mobile) { @content; }
-}
-
-@mixin tablet {
-  @media (max-width: $bp-tablet) { @content; }
-}
-
-@mixin laptop {
-  @media (max-width: $bp-laptop) { @content; }
-}
-
-@mixin wide {
-  @media (max-width: $bp-wide) { @content; }
-}
-
-@mixin xwide {
-  @media (max-width: $bp-xwide) { @content; }
-}
-
-// ============================================================
-// 半透明雾面纸张（Matte Translucent Paper）
-// 材质 token 见 base/_theme-vars.scss：背景只调 Alpha，不用 opacity / backdrop-filter，
-// 文字、公式和图片始终保持不透明；描边、阴影、圆角随 html[data-paper] 切换。
-// ============================================================
-
-// ----- 通用卡片外观 -----
-@mixin card-surface {
-  background: var(--paper-bg);
-  border: var(--paper-border);
-  border-radius: var(--radius-card);
-  box-shadow: var(--paper-shadow);
-}
-
-// ============================================================
-// 深色毛玻璃：关于页、更新页的玻璃块
+// 深色毛玻璃：关于、更新、统计三页的玻璃块
 // 祖先元素不能有 opacity / filter / mask，否则 backdrop-filter 失效。
 // ============================================================
 @mixin portal-glass {

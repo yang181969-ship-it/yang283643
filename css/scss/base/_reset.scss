@@ -17,7 +17,7 @@ body {
 body {
   font-family: Arial, sans-serif;
   line-height: 1.6;
-  background: var(--bg-main);
+  background: #56788f; // 和门户的底色一样，图片出来之前不闪白
   color: var(--text-main);
 }
 
@@ -27,27 +27,4 @@ h3,
 p,
 ul {
   margin-top: 0;
-}
-
-h2 {
-  color: var(--primary-dark);
-}
-
-p {
-  color: var(--text-main);
-}
-
-// 平滑过渡：模式切换时不闪
-html {
-  transition: background-color 0.25s ease, color 0.25s ease;
-}
-
-body,
-.card,
-header,
-nav,
-footer,
-.theme-panel,
-#theme-toggle {
-  transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
 }

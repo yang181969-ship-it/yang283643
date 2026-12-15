@@ -1,166 +1,27 @@
 // ============================================================
-// 主题 CSS 变量
-// 这些是"运行时"变量（浏览器里可以通过 JS 动态改）
-// 所以必须用 CSS 自定义属性，不能用 Sass 变量
+// 全站的 CSS 变量。门户自己的颜色在 pages/_portal.scss，玻璃块的在 _portal-about.scss；
+// 这里的颜色只有音乐面板在用（浅色、蓝色调）。
 // ============================================================
 
 :root {
-  // ----- 页面尺寸 -----
-  // 全站唯一的内容区宽度:主页、笔记、生活、关于四个页面左右边缘一致。
-  // 足够在 ≤1920px 视口内铺满侧栏右侧的可用宽度,侧栏收起/展开会真正改变内容宽度;
-  // 更宽的屏幕才居中留白
-  --page-max-width: 1840px;
-  // 长文正文的行宽(笔记详情、更新详情),只在文章卡片内部限制,不影响页面外层边缘
-  --page-pad-top: 16px;
-  // 桌面正文列自身的左右内边距;移动端改为 --page-gutter(见文件末尾)
-  --page-pad-x: 24px;
-  --page-pad-bottom: 40px;
-  --page-gap: 20px;
-
-  // ----- 主题色相（由 theme.js 控制）-----
-  // 与 theme.js 的默认值一致,首屏在脚本读到存储值之前也不会先闪出别的颜色
   --primary-hue: 210;
-
   --primary: hsl(var(--primary-hue), 80%, 68%);
   --primary-dark: hsl(var(--primary-hue), 55%, 40%);
   --primary-soft: hsl(var(--primary-hue), 85%, 92%);
 
-  // ----- 明亮模式默认值（被 [data-theme="dark"] 覆盖）-----
-  // --bg-main 同时是坐标纸画布的底色:偏冷的浅蓝白
-  --bg-main: #eff5fc;
-  --bg-panel: #eaf1f9;
   --bg-card: #ffffff;
-
   --text-main: #1f2937;
   --text-muted: #5f6b7c;
-
   --border-soft: #d6e1ee;
-  --shadow-soft: 0 8px 24px rgba(15, 23, 42, 0.08);
 
-  // ============================================================
-  // 半透明雾面纸张（Matte Translucent Paper）
-  // - 只调背景色的 Alpha:卡片内的文字、公式、图片、边框和按钮始终不透明
-  // - 不使用 backdrop-filter / 玻璃高光
-  // - --paper-alpha 与 --paper-grid-alpha 由 theme.js 写到 <html> 上,滑块拖动时只改这两个变量
-  // - 描边 / 阴影 / 圆角随 html[data-paper="thin|outline|layered"] 切换(默认 outline)
-  // ============================================================
-  --paper-rgb: 255 255 255;
-  --paper-alpha: 0.82;
+  // 音乐面板的纸面
+  --paper-bg: rgb(255 255 255 / .82);
+  --paper-bg-panel: rgb(255 255 255 / .97);
+  --paper-border: 1px solid rgb(76 128 188 / .34);
+  --paper-shadow-panel: 0 14px 34px rgb(35 70 107 / .16), 0 3px 8px rgb(35 70 107 / .07);
 
-  // 导航、工具弹窗、长文阅读区有可读性保护下限,不随普通卡片降到 45%
-  --paper-alpha-nav: max(0.94, var(--paper-alpha));
-  --paper-alpha-panel: max(0.97, var(--paper-alpha));
-  --paper-alpha-reading: max(0.93, var(--paper-alpha));
-
-  --paper-bg: rgb(var(--paper-rgb) / var(--paper-alpha));
-  --paper-bg-nav: rgb(var(--paper-rgb) / var(--paper-alpha-nav));
-  --paper-bg-panel: rgb(var(--paper-rgb) / var(--paper-alpha-panel));
-  --paper-bg-reading: rgb(var(--paper-rgb) / var(--paper-alpha-reading));
-  --paper-bg-solid: rgb(var(--paper-rgb));
-
-  // 描边:默认「描边卡纸」的清晰细线
-  --paper-line: 76 128 188;
-  --paper-border-color: rgb(var(--paper-line) / 0.34);
-  --paper-border: 1px solid var(--paper-border-color);
-
-  // 阴影:低扩散、偏冷的中性阴影,没有彩色辉光
-  --paper-shadow-rgb: 35 70 107;
-  --paper-shadow-k: 1;          // 深色模式加深阴影,只改这个系数
-  --paper-shadow:
-    0 5px 12px rgb(var(--paper-shadow-rgb) / calc(0.07 * var(--paper-shadow-k))),
-    0 1px 2px rgb(var(--paper-shadow-rgb) / calc(0.05 * var(--paper-shadow-k)));
-  --paper-shadow-hover:
-    0 9px 20px rgb(var(--paper-shadow-rgb) / calc(0.11 * var(--paper-shadow-k))),
-    0 2px 4px rgb(var(--paper-shadow-rgb) / calc(0.06 * var(--paper-shadow-k)));
-  // 导航与粘性栏(侧栏、工具栏、分区标签栏):不参与层叠纸张的第二张纸
-  --paper-shadow-bar:
-    0 4px 14px rgb(var(--paper-shadow-rgb) / calc(0.06 * var(--paper-shadow-k))),
-    0 1px 2px rgb(var(--paper-shadow-rgb) / calc(0.04 * var(--paper-shadow-k)));
-  // 浮在页面之上的阴影(不随纸张样式变化,例如沉浸预览时滑块的衬底)
-  --paper-shadow-float:
-    0 14px 34px rgb(var(--paper-shadow-rgb) / calc(0.16 * var(--paper-shadow-k))),
-    0 3px 8px rgb(var(--paper-shadow-rgb) / calc(0.07 * var(--paper-shadow-k)));
-  // 工具弹窗(外观设置、音乐、日历、计时):浮起高度不变,随纸张样式切换
-  --paper-shadow-panel: var(--paper-shadow-float);
-
-  // ----- 坐标纸背景(8px 细网格 + 32px 主网格)-----
-  --paper-grid-alpha: 0.23;
-  --grid-line-minor: rgb(75 136 197 / 0.3);
-  --grid-line-major: rgb(75 136 197 / 0.5);
-
-  // ----- 圆角体系(随纸张样式切换,不影响布局尺寸)-----
-  --radius-card: 16px;
-  --radius-card-lg: 22px;   // 大卡片 / hero
-  --radius-chip: 999px;     // tag、pill
-
-  // ----- 悬浮动效曲线 -----
-  --ease-glass: cubic-bezier(0.22, 1, 0.36, 1);        // 出场/上浮（ease-out 偏慢）
-  --ease-glass-quick: cubic-bezier(0.4, 0, 0.2, 1);    // 快速反馈（按下、切换）
-
+  --ease-glass: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-glass-quick: cubic-bezier(0.4, 0, 0.2, 1);
   --dur-glass: 320ms;
   --dur-glass-quick: 180ms;
-}
-
-// ----- 纸张样式 A:轻薄纸片 —— 最弱的描边与极轻阴影 -----
-:root[data-paper="thin"] {
-  --paper-border-color: rgb(var(--paper-line) / 0.14);
-  --paper-shadow:
-    0 3px 9px rgb(var(--paper-shadow-rgb) / calc(0.05 * var(--paper-shadow-k))),
-    0 1px 1px rgb(var(--paper-shadow-rgb) / calc(0.03 * var(--paper-shadow-k)));
-  --paper-shadow-hover:
-    0 6px 14px rgb(var(--paper-shadow-rgb) / calc(0.08 * var(--paper-shadow-k))),
-    0 1px 2px rgb(var(--paper-shadow-rgb) / calc(0.04 * var(--paper-shadow-k)));
-  --paper-shadow-panel:
-    0 10px 26px rgb(var(--paper-shadow-rgb) / calc(0.11 * var(--paper-shadow-k))),
-    0 2px 5px rgb(var(--paper-shadow-rgb) / calc(0.05 * var(--paper-shadow-k)));
-  --radius-card: 18px;
-  --radius-card-lg: 24px;
-}
-
-// ----- 纸张样式 C:层叠纸张 —— 用多层 box-shadow 画出右下方的第二张纸 -----
-// 不用伪元素:不会被 overflow:hidden 裁切,不压文字、不挡点击,也不产生横向溢出
-:root[data-paper="layered"] {
-  --paper-border-color: rgb(var(--paper-line) / 0.24);
-  --paper-sheet:
-    5px 6px 0 -1px rgb(var(--paper-rgb) / max(0.6, calc(var(--paper-alpha) * 0.85))),
-    5px 6px 0 0 rgb(var(--paper-line) / 0.2);
-  --paper-shadow:
-    var(--paper-sheet),
-    0 12px 24px rgb(var(--paper-shadow-rgb) / calc(0.12 * var(--paper-shadow-k))),
-    0 3px 6px rgb(var(--paper-shadow-rgb) / calc(0.06 * var(--paper-shadow-k)));
-  --paper-shadow-hover:
-    var(--paper-sheet),
-    0 16px 30px rgb(var(--paper-shadow-rgb) / calc(0.15 * var(--paper-shadow-k))),
-    0 4px 8px rgb(var(--paper-shadow-rgb) / calc(0.07 * var(--paper-shadow-k)));
-  --paper-shadow-panel: var(--paper-sheet), var(--paper-shadow-float);
-  --radius-card: 20px;
-  --radius-card-lg: 26px;
-}
-
-// ----- 响应式下的页面边距调整 -----
-// --page-gutter:移动端页面左右外边距的唯一来源。正文、顶部工具栏共用它,
-// 卡片左右缘与工具栏纸片左右缘对齐(卡片自身 padding 另算)
-@media (max-width: 900px) {
-  :root {
-    --page-gutter: 16px;
-    --page-pad-top: 16px;
-    --page-pad-x: var(--page-gutter);
-    --page-pad-bottom: 32px;
-    --page-gap: 18px;
-  }
-}
-
-@media (max-width: 639px) {
-  :root {
-    --page-gutter: 12px;
-    --page-pad-top: 12px;
-  }
-}
-
-@media (max-width: 480px) {
-  :root {
-    --page-gutter: 8px;
-    --page-pad-bottom: 28px;
-    --page-gap: 16px;
-  }
 }

@@ -2,7 +2,7 @@
  * js/portal.js —— 主页全屏门户
  *
  * - 时钟与日期：访客本地时间。中文浏览器显示「12月7日 星期一」，其他语言显示英文大写「MONDAY, DECEMBER 7」。
- *   只在门户可见（data-page="home" 且页面在前台）时走时，在整分钟对齐刷新，后台不耗电。
+ *   只在页面在前台时走时，在整分钟对齐刷新，后台不耗电。
  * - 子站入口：链接与是否上线来自头部脚本的 window.y181Sites（唯一配置来源）。
  *   未上线的入口半透明，点击只提示「即将上线」，不跳转。
  * - 版权年份自动更新。
@@ -50,7 +50,7 @@
   }
 
   function isVisible() {
-    return root.dataset.page === "home" && !document.hidden;
+    return !document.hidden;
   }
 
   function tick() {

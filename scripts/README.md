@@ -198,6 +198,8 @@ npm run music:covers
 
 ## CSS 与性能脚本
 
+> 2026-12:旧页面外壳和外观设置删除后,`14-sync-shell.mjs`(把 `templates/` 写进 HTML)和 `appearance-slider-check.py` 一并移除;音乐面板的标记现在直接写在 `index.html` 里。
+
 > 2026-12:诊断用的 `8-purgecss.mjs`(`npm run purgecss`,输出从未被页面引用)已删除,`purgecss` 与 `glob` 依赖一并移除。
 
 ### 5-inline-critical.mjs
@@ -211,7 +213,7 @@ npm run inline:critical
 作用:
 
 - 读取 `css/critical.css`。
-- 内联到 `index.html`(`14-sync-shell.mjs`、`15-version-assets.mjs` 也只处理这一个文档)。
+- 内联到 `index.html`(`15-version-assets.mjs` 也只处理这一个文档)。
 - 把完整 `css/style.css` 改成异步加载。
 - 已有内联块会刷新到当前 critical CSS；重复执行不会重复插入，也不生成 `.bak`。
 

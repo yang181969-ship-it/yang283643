@@ -1,27 +1,10 @@
-// ========================================================
-// Critical CSS - 首屏关键样式
-// 目标:内联进 <head>,避免白屏,消除闪烁
-// 原则:只包含 index.html 首屏可见元素的样式
-// ========================================================
+// ============================================================
+// 首屏样式 → css/critical.css，内联进 index.html 的 <head>。和 main.scss 一样，只少了播放器。
+// ============================================================
 
-// 1. 基础层(变量 + 重置 + 坐标纸画布 + 通用排版)
 @use 'base/theme-vars';
 @use 'base/reset';
-@use 'base/canvas';   // 坐标纸画布
-
-// 2. 布局层(整体栅格 + 头部 + 导航)
-@use 'layout/layout';
-
-// 3. 首屏组件
-@use 'components/card';          // .card(卡片,首屏第一张可见)
-@use 'components/theme-panel';   // 色板按钮
-@use 'components/floating-btns'; // 右下浮动按钮
-
-// 4. 暗色主题(必须最后,防闪烁的核心)
-@use 'themes/dark';
-
 @use 'layout/shell';
-@use 'layout/site-bar';
 @use 'pages/portal';
 @use 'pages/portal-about';
 @use 'pages/portal-updates';

@@ -86,8 +86,6 @@
 
   const scene = document.querySelector("[data-portal-scene]");
   if (!scene) return;
-  const root = document.documentElement;
-  const isHome = () => root.dataset.page === "home";
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   /* ---------- 选哪一张 ---------- */
@@ -341,7 +339,7 @@
       fx.clearRect(0, 0, fxEl.width, fxEl.height);
       return;
     }
-    if (!ready || document.hidden || !isHome()) return;
+    if (!ready || document.hidden) return;
     last = performance.now();
     raf = requestAnimationFrame(frame);
   }
@@ -405,9 +403,8 @@
     box.hidden = false;
   }
 
-  // 第一次显示主页时才开始加载（直接打开动态页时不花这份流量）
   function start() {
-    if (current || !isHome()) return;
+    if (current) return;
     current = choose();
     initGL();
     resize();

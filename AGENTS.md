@@ -17,7 +17,7 @@ script of `index.html` (`live: false` = shown dimmed as "coming soon", legacy re
 
 `index.html` is a single-page shell with four pages, addressed with `?page=...`:
 
-- **Home** (`index.html`): full-screen portal `[data-portal]` (outside `#main-content`, `js/portal.js`):
+- **Home** (`index.html`): full-screen portal `[data-portal]` (`js/portal.js`):
   name, local clock and date, five sub-site buttons, © line (plain text), Email / GitHub (bottom left),
   Music / About (bottom right). Its background is a random picture with light motion (`js/portal-bg.js`, loaded
   synchronously right after `[data-portal-scene]`): bright pictures 6:00-18:00 local time, dark ones otherwise; it changes
@@ -27,10 +27,9 @@ script of `index.html` (`live: false` = shown dimmed as "coming soon", legacy re
   The former "Endless Valley" canvas scene (`js/endless-valley.js`, source in `../endless-valley`) is kept but no longer loaded.
   There is no startup loader any more.
 - **About** (`?page=about`), **Activity** (`?page=activity`) and **Stats** (`?page=stats`) are layers on top of the portal, not separate documents:
-  `data-page` stays `home` and `:root[data-panel="about|activity|stats"]` shows the matching `[data-portal-panel]` (markup in
+  `:root[data-panel="about|activity|stats"]` shows the matching `[data-portal-panel]` (markup in
   `index.html`). Open / close / focus and the sub-site links are in `js/portal.js`. Frosted-glass blocks use the
-  `portal-glass` mixin; the shared shell is styled in `pages/_portal-about.scss`. Use `div`, not `section` / `footer`
-  (old global styles give those a white background). The tabs (关于 / 更新 / 统计) are repeated in each panel.
+  `portal-glass` mixin; the shared shell is styled in `pages/_portal-about.scss`. The tabs (关于 / 更新 / 统计) are repeated in each panel.
 - **Activity** is the update log: site filter on the left (with each site's current version), timeline on the right, an entry
   opens in place (`&update=...`). Content: `js/update.js`, styles: `pages/_portal-updates.scss`, entries:
   `content/updates/*.md` (fields in `scripts/README.md`). The 19 entries from the 1.0 era have no `@site`, are grouped as
@@ -41,8 +40,10 @@ script of `index.html` (`live: false` = shown dimmed as "coming soon", legacy re
   (Home: `data/activity.json`), article and word counts from Blog's `/meta.json`. Every source may be missing: the rest still
   renders. Only dates and counts are public, never commit messages; nothing from Ledger's financial data.
 
-Nothing is loaded into `#main-content` any more: `.layout`, its top bar (`templates/site-shell.html`, `.site-bar`) and the
-appearance settings are leftovers of the old Activity page and are never shown.
+The music panel is the native dialog `#tool-music` in `index.html` (open / close: `js/site-shell.js`, player: `js/music-player.js`,
+styles: `components/_rail-widget.scss`, `layout/_shell.scss`). It always uses the light blue look: the appearance settings
+(theme, paper styles, dark mode), the old page shell (`.layout`, `.site-bar`), back-to-top and `templates/` were removed
+in 2026-12 (recover them from Git history).
 
 Old URLs are only redirects (head script of `index.html`): `?page=about&tab=stats` → Stats; `?page=update`,
 `?page=about&tab=update` → Activity; `?page=notes` → Blog; `?page=life|anime|gallery` → Life / Shelf once live, home until then.
@@ -86,7 +87,6 @@ data/        JSON or data files
 html/        Standalone redirect page for old note URLs
 js/          JavaScript files
 scripts/     Build, data-generation and browser-check scripts (see scripts/README.md)
-templates/   Shared shell / tool markup synced into the HTML documents
 ```
 
 Generated files: `css/style.css`, `css/critical.css`, the inlined critical CSS and `?v=` asset
