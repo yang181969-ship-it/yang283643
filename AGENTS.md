@@ -15,29 +15,33 @@ script of `index.html` (`live: false` = shown dimmed as "coming soon", legacy re
 - **Ledger** `ledger.yang181969.com` (finance, live) · **Blog** `blog.yang181969.com` (notes, live)
 - **Health** `health.yang181969.com` · **Life** `life.yang181969.com` · **Shelf** `shelf.yang181969.com` (planned)
 
-`index.html` is a single-page shell with two pages, addressed with `?page=...`:
+`index.html` is a single-page shell with three pages, addressed with `?page=...`:
 
 - **Home** (`index.html`): full-screen portal `[data-portal]` (outside `#main-content`, `js/portal.js`):
   name, local clock and date, five sub-site buttons, © line (plain text), Email / GitHub (bottom left),
-  Music / Activity (bottom right). Its background is a random picture with light motion (`js/portal-bg.js`, loaded
+  Music / About (bottom right). Its background is a random picture with light motion (`js/portal-bg.js`, loaded
   synchronously right after `[data-portal-scene]`): bright pictures 6:00-18:00 local time, dark ones otherwise; it changes
   only on reload (`?bg=<id>` forces one). Pictures live in `assets/backgrounds/` (`<id>.webp` landscape, `<id>-p.webp`
   portrait); author and licence are shown under the © line and must stay for CC BY / CC BY-SA pictures. Motion strength is the
   single constant `STRENGTH`. To add pictures, see the header of `js/portal-bg.js`.
   The former "Endless Valley" canvas scene (`js/endless-valley.js`, source in `../endless-valley`) is kept but no longer loaded.
   There is no startup loader any more.
+- **About** (`?page=about`): a layer on top of the portal, not a separate document: `data-page` stays `home` and
+  `:root[data-panel="about"]` shows `[data-portal-about]` (markup in `index.html`, styles in `pages/_portal-about.scss`,
+  open / close / focus and sub-site links in `js/portal.js`). Frosted-glass blocks; use `div`, not `section` / `footer`
+  (old global styles give those a white background). Its "更新" tab links to Activity; add a "统计" tab once that page exists
+  (and put "统计" back into the "能看" list).
 - **Activity** (`?page=activity`): update timeline; update detail `&update=...`. The site stats section was removed
   in 2026-12 and is waiting for a rebuild (recover `html/stats.html`, `js/stats.js`, `_stats.scss` from Git history).
 
-The About page (series introduction, technical notes, declaration) was removed in 2026-12; recover `html/about.html`
-and the About part of `_about.scss` / `js/about.js` from Git history if needed.
+The old About page (`html/about.html`) was removed in 2026-12 and replaced by the layer above.
 Activity is loaded into `#main-content` by `js/main.js`; its controller is still called `js/about.js` (`window.AboutPage`)
 and its styles keep the `.about-*` class names in `pages/_about.scss`.
 Its top bar (`templates/site-shell.html`, `.site-bar`) has "← Ethan Xu" plus Music and appearance settings.
 There is no sidebar or bottom navigation any more.
 
 Old URLs are only redirects (head script of `index.html`): `?page=stats|update`, `?page=about&tab=stats|update`
-→ Activity; `?page=about` → home; `?page=notes` → Blog; `?page=life|anime|gallery` → Life / Shelf once live, home until then.
+→ Activity; `?page=notes` → Blog; `?page=life|anime|gallery` → Life / Shelf once live, home until then.
 Do not add new links to them. The old Notes / Life / Gallery / Anime pages, home cards, search, calendar and
 focus timer were removed in 2026-12 (recover them from Git history if a sub-site needs them).
 `html/update.html` is the fragment mounted by Activity; `html/notes-detail.html` only redirects to Blog.
@@ -97,6 +101,7 @@ which also guards against stale asynchronous page loads. Do not build a second r
 
 ```text
 Home      index.html
+About     index.html?page=about
 Activity  index.html?page=activity[&update=<file name of content/updates/*.md without .md>]
 ```
 

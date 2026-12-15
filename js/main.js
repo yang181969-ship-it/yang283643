@@ -4,11 +4,12 @@ document.addEventListener("DOMContentLoaded", () => {
   if (!main) return;
 
   /* -----------------------------------------------------------
-   * 主站只有两页：
+   * 主站的页面：
    *   home      全屏门户（标记在 #main-content 之外的 [data-portal]，不随切页重建）
+   *   about     关于页，门户上的一层（data-page 仍是 home，另标 data-panel="about"，见 js/portal.js）    index.html?page=about
    *   activity  网页动态（更新日志）    index.html?page=activity[&update=<标识>]
    * 旧地址（notes / life / anime / gallery / stats / update / about…）
-   * 已由 index.html 头部脚本在其他脚本运行前规范化或跳转（About 页已于 2026-12 删除，回到主页）。
+   * 已由 index.html 头部脚本在其他脚本运行前规范化或跳转。
    *
    * 动态页由 js/about.js 这个页面控制器（AboutPage，沿用旧名）负责，状态 { tab: "activity", update }。
    * ----------------------------------------------------------- */
@@ -34,8 +35,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const pageMap = {
     home: null,
+    about: null,
     activity: "html/activity.html",
   };
+  const PORTAL_PAGES = ["home", "about"];
   const INFO_PAGES = ["activity"];
   const isInfoPage = (page) => INFO_PAGES.includes(page);
 
@@ -85,8 +88,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function syncCurrentPage(page) {
     const current = canonicalPage(page || getCurrentPageFromUrl());
-    document.documentElement.dataset.page = current;
-    if (document.body) document.body.dataset.page = current;
+    const shown = PORTAL_PAGES.includes(current) ? "home" : current;
+    document.documentElement.dataset.page = shown;
+    if (document.body) document.body.dataset.page = shown;
+    if (current === "about") document.documentElement.dataset.panel = "about";
+    else delete document.documentElement.dataset.panel;
     window.dispatchEvent(new CustomEvent("y181:pagechange", {
       detail: { page: current }
     }));
@@ -101,6 +107,9 @@ document.addEventListener("DOMContentLoaded", () => {
       state = { page, about };
     } else if (page !== "home") {
       url = `index.html?page=${page}`;
+      // 从主页点开的关于页：关闭时直接后退，不叠加历史（js/portal.js）
+      if (page === "about" && push && getCurrentPageFromUrl() === "home") state.fromHome = true;
+      else if (page === "about" && !push && history.state?.page === "about") state = history.state;
     }
     if (push) history.pushState(state, "", url);
     else history.replaceState(state, "", url);
@@ -172,10 +181,10 @@ document.addEventListener("DOMContentLoaded", () => {
       options = {};
     }
 
-    // 主页是 #main-content 之外的全屏门户：这里只清空内容区
-    if (page === "home") {
+    // 主页和关于页在 #main-content 之外的全屏门户里：这里只清空内容区
+    if (PORTAL_PAGES.includes(page)) {
       main.innerHTML = "";
-      afterPageLoad("home", push, options, request);
+      afterPageLoad(page, push, options, request);
       return;
     }
 

@@ -1,0 +1,331 @@
+// ============================================================
+// 关于页 .portal-about（index.html 中 [data-portal-about]）
+// 主页上的一层：:root[data-panel="about"] 时显示，主页 UI 淡出，背景图留着、稍微压暗。
+// 左边是名字、标签、为什么做、联系方式；右边铺开几块：五个子站、能看 / 不能看、指南、怎么做的。
+// 窄屏（≤1080px）排成一列，联系方式挪到最后。
+// 标记里用 div，不用 section / footer：旧的全局样式会给它们加白底。
+// ============================================================
+
+@mixin glass {
+  border-radius: 14px;
+  background: rgb(13 18 28 / .36);
+  -webkit-backdrop-filter: blur(26px) saturate(1.45) brightness(.78);
+  backdrop-filter: blur(26px) saturate(1.45) brightness(.78);
+}
+
+// ---------- 打开时的主页 ----------
+.portal-scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: rgb(8 12 20);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .35s ease;
+}
+
+.portal-ui { transition: opacity .25s ease; }
+
+:root[data-panel="about"] {
+  .portal-scene::before { opacity: .16; }
+  .portal-ui { opacity: 0; pointer-events: none; }
+  .portal-about { display: grid; }
+}
+
+// ---------- 布局 ----------
+.portal-about {
+  // 玻璃很浅，次要文字要够亮：最亮的背景图上对比度也在 4.5 以上，调暗文字或玻璃前先量一下
+  --about-soft: rgb(255 255 255 / .9);
+
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: calc(var(--safe-top) + 40px) max(76px, 5vw) calc(var(--safe-bottom) + 40px);
+  outline: 0;
+  color: #fff;
+  font-size: 15px;
+  line-height: 1.75;
+  text-align: left;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / .28) transparent;
+
+  :is(p, ul, dl, dd, h2) { margin: 0; padding: 0; color: inherit; }
+  ul { list-style: none; }
+  a { color: inherit; text-decoration: none; }
+
+  :is(a, button):focus-visible {
+    border-radius: 6px;
+    outline: 2px solid #fff;
+    outline-offset: 3px;
+  }
+
+  h2 {
+    margin-bottom: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: .02em;
+    line-height: 1.5;
+  }
+}
+
+.portal-about__board {
+  display: grid;
+  grid-template-columns: minmax(300px, 5fr) 9fr;
+  gap: 18px clamp(28px, 4vw, 64px);
+  width: min(1280px, 100%);
+  margin: auto;
+}
+
+.portal-about__left {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.portal-about__right {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  align-content: center;
+}
+
+// ---------- 名字、标签、关闭 ----------
+.portal-about .portal-about__name {
+  font-size: clamp(22px, 2.4vw, 34px);
+  font-weight: 300;
+  letter-spacing: .3em;
+  line-height: 1.2;
+  text-shadow: var(--portal-shadow);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.portal-about__tabs {
+  display: flex;
+  gap: 26px;
+  margin: 14px 0 20px;
+  text-shadow: var(--portal-shadow);
+
+  a {
+    position: relative;
+    padding: 8px 0;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  a::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 3px;
+    left: 0;
+    height: 1.5px;
+    background: #fff;
+    opacity: 0;
+    transition: opacity .18s ease;
+  }
+
+  a:hover::after { opacity: .5; }
+
+  a[aria-current] {
+    font-weight: 600;
+    &::after { opacity: 1; }
+  }
+}
+
+.portal-about__close {
+  position: fixed;
+  top: calc(var(--safe-top) + 20px);
+  right: calc(var(--safe-right) + 24px);
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+  transition: background-color .18s ease;
+
+  svg { width: 22px; height: 22px; }
+  &:hover { background: rgb(255 255 255 / .16); }
+}
+
+// ---------- 玻璃块 ----------
+.portal-about__block {
+  @include glass;
+  padding: 20px 22px;
+
+  li + li,
+  dl > div + div { margin-top: 4px; }
+
+  dl > div {
+    display: grid;
+    grid-template-columns: 5.6em 1fr;
+    gap: 12px;
+  }
+
+  dt { color: var(--about-soft); }
+
+  &--why {
+    p + p { margin-top: .9em; }
+    p:first-child { font-size: 1.22em; line-height: 1.6; }
+  }
+
+  // 能看是实心点，不能看是空心点
+  &--open li,
+  &--closed li {
+    position: relative;
+    padding-left: 20px;
+
+    &::before {
+      content: "";
+      position: absolute;
+      top: .62em;
+      left: 2px;
+      width: 7px;
+      height: 7px;
+      border: 1.5px solid currentColor;
+      border-radius: 50%;
+    }
+  }
+
+  &--open li::before { background: currentColor; }
+  &--closed li { color: var(--about-soft); }
+
+  &--foot {
+    margin-top: 14px;
+    padding: 14px 22px;
+    color: var(--about-soft);
+    font-size: 13px;
+
+    a {
+      text-decoration: underline;
+      text-decoration-color: rgb(255 255 255 / .4);
+      text-underline-offset: 3px;
+      &:hover { text-decoration-color: currentColor; }
+    }
+
+    a + a { margin-left: 18px; }
+  }
+}
+
+// ---------- 五个子站：上线的两块宽，筹备中的三块窄 ----------
+.portal-about__sites {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 14px;
+}
+
+.portal-about .portal-about__site {
+  @include glass;
+  grid-column: span 3;
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 2px 14px;
+  align-content: start;
+  padding: 18px 22px;
+  transition: background-color .2s ease;
+
+  svg {
+    grid-row: span 2;
+    width: 30px;
+    height: 30px;
+    margin-top: 2px;
+  }
+
+  &[href]:hover { background: rgb(60 74 100 / .42); }
+  &:focus-visible { border-radius: 14px; }
+
+  &.is-soon {
+    grid-column: span 2;
+    svg,
+    .portal-about__site-name { opacity: .85; }
+  }
+}
+
+.portal-about__site-name {
+  font-weight: 600;
+  white-space: nowrap;
+
+  small {
+    margin-left: 8px;
+    font-size: 1em;
+    font-weight: 400;
+  }
+}
+
+.portal-about__site-note {
+  color: var(--about-soft);
+  line-height: 1.6;
+}
+
+// ---------- 入场：动画加在每一块自己身上（加在外层会让毛玻璃失效） ----------
+@media (prefers-reduced-motion: no-preference) {
+  .portal-about__left > *,
+  .portal-about__block,
+  .portal-about__site { animation: portal-about-in .38s cubic-bezier(.2, .7, .2, 1) backwards; }
+}
+
+@keyframes portal-about-in {
+  from { opacity: 0; transform: translateY(14px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portal-ui,
+  .portal-scene::before { transition: none; }
+}
+
+// ---------- 平板、手机 ----------
+@media (max-width: 1080px) {
+  .portal-about { padding: calc(var(--safe-top) + 26px) 16px calc(var(--safe-bottom) + 26px); }
+
+  .portal-about__board {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    max-width: 640px;
+    margin: 0 auto;
+  }
+
+  .portal-about__left { display: contents; }
+  .portal-about__tabs { margin: -6px 0 0; }
+  .portal-about__block--foot { order: 1; margin: 0; }
+
+  // 滚动时会叠在玻璃块上，要有自己的底
+  .portal-about__close {
+    top: calc(var(--safe-top) + 14px);
+    right: calc(var(--safe-right) + 12px);
+    background: rgb(13 18 28 / .72);
+    &:hover { background: rgb(40 48 66 / .9); }
+  }
+}
+
+@media (max-width: 640px) {
+  .portal-about__right { grid-template-columns: minmax(0, 1fr); }
+
+  .portal-about__sites {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .portal-about .portal-about__site,
+  .portal-about .portal-about__site.is-soon {
+    grid-column: span 1;
+    display: block;
+    padding: 16px;
+
+    &:last-child { grid-column: 1 / -1; }
+  }
+
+  .portal-about__site-name,
+  .portal-about__site-note { display: block; }
+  .portal-about__site-name { margin-top: 8px; }
+}
