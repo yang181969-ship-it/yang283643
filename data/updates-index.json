@@ -1,5 +1,13 @@
 [
   {
+    "file": "content/updates/2026-12-15-stats.md",
+    "title": "统计页：一整年都在一张日历上",
+    "date": "2026-12-15",
+    "site": "home",
+    "version": "2.17",
+    "summary": "统计页重做，主角换成全年更新日历：哪天改了哪个站，一眼就能看到。关于、更新、统计三页到这里凑齐了。"
+  },
+  {
     "file": "content/updates/2026-12-15-updates.md",
     "title": "更新页：时间线还在，换了个地方",
     "date": "2026-12-15",
