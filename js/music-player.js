@@ -105,11 +105,11 @@
     const btn = act => $(`[data-act="${act}"]`);
     const fill = el => el.style.setProperty('--v', `${(el.value - el.min) / (el.max - el.min) * 100}%`);
 
-    // ---------- 入口按钮：停着是音符；播放时换成跳动的条，和旁边图标一样大 ----------
+    // ---------- 入口按钮：停着是音符；播放时换成跳动的条，和旁边图标一样大（文字按钮是在后面加上条） ----------
     const BARS = [[4.5, 4], [9.5, 7.5], [14.5, 5.5], [19.5, 7]]
       .map(([x, h], i) => `<line class="mp-bar" style="--n:${i}" x1="${x}" x2="${x}" y1="${12 - h}" y2="${12 + h}"/>`).join('');
     const triggers = [...document.querySelectorAll(TRIGGER)];
-    triggers.filter(b => b.querySelector('svg')).forEach(b => {
+    triggers.forEach(b => {
       b.classList.add('mp-trigger');
       b.insertAdjacentHTML('beforeend', `<svg class="mp-ico" viewBox="0 0 24 24" aria-hidden="true">${BARS}</svg>`);
     });
