@@ -1,5 +1,29 @@
 [
   {
+    "file": "content/updates/2026-12-16-loading.md",
+    "title": "主页轻了一圈",
+    "date": "2026-12-16",
+    "site": "home",
+    "version": "2.18–2.20",
+    "summary": "删掉五千多行已经没用的旧代码，主页打开时只拿需要的东西，其余的等用到再加载。画面没有变化。"
+  },
+  {
+    "file": "content/updates/2026-12-16-search.md",
+    "title": "字体瘦身，搜索也更准了",
+    "date": "2026-12-16",
+    "site": "blog",
+    "version": "2.37–2.39",
+    "summary": "中文字体只保留网站上用到的字，首页的字体从 800 多 KB 减到 257 KB；搜索能找到标签和公式里的数字了。"
+  },
+  {
+    "file": "content/updates/2026-12-16-panels.md",
+    "title": "选什么分类，就记什么内容",
+    "date": "2026-12-16",
+    "site": "ledger",
+    "version": "2.94–2.97",
+    "summary": "记一笔的时候先选分类，面板跟着换；超市购物可以列清单；候选改成自己填过的，常用的排在前面。"
+  },
+  {
     "file": "content/updates/2026-12-15-stats.md",
     "title": "统计页：一整年都在一张日历上",
     "date": "2026-12-15",
@@ -30,6 +54,14 @@
     "site": "home",
     "version": "2.14",
     "summary": "主页背景从程序画的山谷换成 18 张风景，白天抽亮的，晚上抽暗的，每次刷新换一张，带一点很轻的动效。"
+  },
+  {
+    "file": "content/updates/2026-12-15-polish.md",
+    "title": "写得快一点，读得顺一点",
+    "date": "2026-12-15",
+    "site": "blog",
+    "version": "2.29–2.36",
+    "summary": "写作后台的工具栏收拾干净，多了一页能查一千条命令的代码表；杂题不再需要标题；手机上的公式和标点也排顺了。"
   },
   {
     "file": "content/updates/2026-12-15-board.md",
