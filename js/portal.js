@@ -175,33 +175,40 @@
 
   // 首次进入才请求。下载中切换标签时，各脚本初始化会重新读取当前页面。
   const pending = new Map();
-  function loadFeature(key) {
+  const loadFailed = () => toast(isZh ? "加载失败，请重新打开" : "Loading failed. Please reopen.");
+  function loadFeature(key, then) {
     const source = document.querySelector('[data-feature="' + key + '"]');
     if (!source || pending.has(key)) return;
     const script = document.createElement("script");
     pending.set(key, script);
     script.src = source.dataset.src;
-    if (key === "music") script.onload = () => window.removeEventListener("y181:music-play-track", queueTrack);
+    if (then) script.onload = then;
     script.onerror = () => {
       pending.delete(key);
       script.remove();
-      toast(isZh ? "加载失败，请重新打开" : "Loading failed. Please reopen.");
+      loadFailed();
     };
     document.head.append(script);
   }
   window.addEventListener("y181:pagechange", () => loadFeature(root.dataset.panel));
-  window.addEventListener("site-panel:open", (event) => loadFeature(event.detail.key));
-  // 保留跨页续播和其他组件首次点歌的入口。
-  try {
-    if (localStorage.getItem("y181_music_state")) loadFeature("music");
-  } catch {}
-  function queueTrack(event) {
-    loadFeature("music");
-    pending.get("music")?.addEventListener("load", () => {
-      window.dispatchEvent(new CustomEvent(event.type, { detail: event.detail }));
-    }, { once: true });
-  }
-  window.addEventListener("y181:music-play-track", queueTrack);
+
+  // 音乐：第一次点开时加载；刚才正在听的，进来就加载，好接着放
+  const musicButton = document.querySelector("[data-music-open]");
+  let musicLoaded = false;
+  let musicWanted = false;
+  const loadMusic = () => loadFeature("music", () => {
+    musicLoaded = true;
+    if (musicWanted) musicButton.click();
+  });
+  const resumeMusic = () => { if (/y181_music=[^;]*playing%22%3Atrue/.test(document.cookie)) loadMusic(); };
+  musicButton.addEventListener("click", () => {
+    if (musicLoaded) return;
+    musicWanted = true;
+    loadMusic();
+  });
+  resumeMusic();
+  window.addEventListener("pageshow", (event) => { if (event.persisted) resumeMusic(); }); // 按「后退」回来
+  window.addEventListener("music:error", loadFailed);
 
   tick();
 })();

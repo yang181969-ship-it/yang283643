@@ -1,0 +1,5 @@
+// 安全区。viewport 没写 viewport-fit=cover，浏览器本来就把页面排在安全区里，这里都是 0；以后改了才会起作用。
+:root {
+  --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px); --safe-right: env(safe-area-inset-right, 0px);
+}

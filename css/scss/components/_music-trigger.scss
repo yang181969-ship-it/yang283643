@@ -1,0 +1,12 @@
+// 音乐入口的图标，主站和博客共用这一份。停着是按钮里原来的音符；播放时 js/music-player.js 给按钮加 data-playing，
+// 换成四根跳动的条（.mp-ico），大小和旁边的图标一样，线宽由各站定（--mp-ico-w）。要进首屏样式，免得两个图标一起露出来。
+.mp-trigger:not([data-playing]) > .mp-ico,
+.mp-trigger[data-playing] > svg:not(.mp-ico) { display: none; }
+.mp-ico { fill: none; stroke: currentColor; stroke-linecap: round; overflow: visible; }
+// 线宽固定，跳动时只变长短，圆头不会压扁
+.mp-bar { vector-effect: non-scaling-stroke; stroke-width: var(--mp-ico-w); transform-box: fill-box; transform-origin: 50% 50%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .mp-bar { animation: mp-bar calc(.86s + var(--n) * .17s) ease-in-out calc(var(--n) * -.43s) infinite alternate; }
+  @keyframes mp-bar { 0% { transform: scaleY(.35); } 40% { transform: scaleY(.85); } 65% { transform: scaleY(.5); } 100% { transform: scaleY(1); } }
+}

@@ -1,0 +1,18 @@
+// 音乐面板在主站的外观：和关于页同一种深色毛玻璃，白线。布局在 _music-player.scss
+.mp {
+  --mp-font: "Segoe UI", "SF Pro Display", system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --mp-title: 600 18px/1.45 var(--mp-font);
+  --mp-fg: #fff; --mp-soft: rgb(255 255 255 / .88); --mp-line: rgb(255 255 255 / .16);
+  --mp-bg: rgb(13 18 28 / .42); --mp-mask: rgb(10 16 26 / .22);
+  --mp-radius: 14px; --mp-item-radius: 10px; --mp-btn-radius: 12px; --mp-shadow: none;
+  --mp-accent: #fff; --mp-track: rgb(255 255 255 / .28); --mp-track-h: 3px;
+  --mp-thumb-w: 12px; --mp-thumb-h: 12px;
+  --mp-hover: rgb(255 255 255 / .12); --mp-active: rgb(255 255 255 / .18);
+  --mp-play: #fff; --mp-play-hover: rgb(255 255 255 / .86); --mp-on-play: #1b2636;
+  --mp-cover: rgb(255 255 255 / .09); --mp-curve: #fff; --mp-curve-w: .9;
+  --mp-pop: rgb(30 39 54 / .96); --mp-pop-shadow: 0 6px 20px rgb(0 0 0 / .25);
+  -webkit-backdrop-filter: blur(26px) saturate(1.45) brightness(.72);
+  backdrop-filter: blur(26px) saturate(1.45) brightness(.72);
+}
+// 打开时主页界面淡出，和关于页一样；不然面板会切在一排子站图标上
+:root:has(.mp[open]) .portal-ui { opacity: 0; }

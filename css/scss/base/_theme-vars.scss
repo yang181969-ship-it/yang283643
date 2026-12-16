@@ -1,27 +1,7 @@
 // ============================================================
-// 全站的 CSS 变量。门户自己的颜色在 pages/_portal.scss，玻璃块的在 _portal-about.scss；
-// 这里的颜色只有音乐面板在用（浅色、蓝色调）。
+// 全站的 CSS 变量。门户自己的颜色在 pages/_portal.scss，玻璃块的在 _portal-about.scss，音乐面板的在 components/_music-skin.scss。
 // ============================================================
 
 :root {
-  --primary-hue: 210;
-  --primary: hsl(var(--primary-hue), 80%, 68%);
-  --primary-dark: hsl(var(--primary-hue), 55%, 40%);
-  --primary-soft: hsl(var(--primary-hue), 85%, 92%);
-
-  --bg-card: #ffffff;
   --text-main: #1f2937;
-  --text-muted: #5f6b7c;
-  --border-soft: #d6e1ee;
-
-  // 音乐面板的纸面
-  --paper-bg: rgb(255 255 255 / .82);
-  --paper-bg-panel: rgb(255 255 255 / .97);
-  --paper-border: 1px solid rgb(76 128 188 / .34);
-  --paper-shadow-panel: 0 14px 34px rgb(35 70 107 / .16), 0 3px 8px rgb(35 70 107 / .07);
-
-  --ease-glass: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-glass-quick: cubic-bezier(0.4, 0, 0.2, 1);
-  --dur-glass: 320ms;
-  --dur-glass-quick: 180ms;
 }

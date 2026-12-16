@@ -1,3 +1,128 @@
 {
-  "tracks": []
+  "tracks": [
+    {
+      "id": "wtc1-prelude-1",
+      "title": "C 大调前奏曲，BWV 846",
+      "artist": "J. S. Bach",
+      "by": "Kimiko Ishizaka",
+      "length": 163,
+      "ratio": [5, 4],
+      "src": "assets/music/wtc1-prelude-1.mp3",
+      "license": {
+        "type": "CC0",
+        "sourceUrl": "https://archive.org/details/bach-well-tempered-clavier-book-1",
+        "basis": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "allowPublicHosting": true,
+        "attribution": "演奏：Kimiko Ishizaka"
+      }
+    },
+    {
+      "id": "pathetique-2",
+      "title": "「悲怆」奏鸣曲第二乐章，Op. 13",
+      "artist": "Ludwig van Beethoven",
+      "by": "Paul Pitman",
+      "length": 298,
+      "ratio": [8, 5],
+      "src": "assets/music/pathetique-2.mp3",
+      "license": {
+        "type": "CC0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Beethoven,_Sonata_No._8_in_C_Minor_Pathetique,_Op._13_-_II._Adagio_cantabile.ogg",
+        "basis": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "allowPublicHosting": true,
+        "attribution": "演奏：Paul Pitman"
+      }
+    },
+    {
+      "id": "chopin-nocturne-9-2",
+      "title": "降 E 大调夜曲，Op. 9 No. 2",
+      "artist": "Frédéric Chopin",
+      "by": "Frank Levy",
+      "length": 271,
+      "ratio": [4, 3],
+      "src": "assets/music/chopin-nocturne-9-2.mp3",
+      "license": {
+        "type": "CC0",
+        "sourceUrl": "https://archive.org/details/musopen-chopin-complete-works-flac",
+        "basis": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "allowPublicHosting": true,
+        "attribution": "演奏：Frank Levy"
+      }
+    },
+    {
+      "id": "chopin-prelude-15",
+      "title": "「雨滴」前奏曲，Op. 28 No. 15",
+      "artist": "Frédéric Chopin",
+      "by": "Jeannette Fang",
+      "length": 316,
+      "ratio": [5, 3],
+      "src": "assets/music/chopin-prelude-15.mp3",
+      "license": {
+        "type": "CC0",
+        "sourceUrl": "https://archive.org/details/musopen-chopin-complete-works-flac",
+        "basis": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "allowPublicHosting": true,
+        "attribution": "演奏：Jeannette Fang"
+      }
+    },
+    {
+      "id": "moonlight-sb",
+      "title": "Moonlight",
+      "artist": "Scott Buckley",
+      "length": 254,
+      "ratio": [5, 2],
+      "src": "assets/music/moonlight-sb.mp3",
+      "license": {
+        "type": "CC BY 4.0",
+        "sourceUrl": "https://www.scottbuckley.com.au/library/moonlight/",
+        "basis": "https://creativecommons.org/licenses/by/4.0/",
+        "allowPublicHosting": true,
+        "attribution": "“Moonlight” by Scott Buckley, CC BY 4.0（调整过音量和格式）"
+      }
+    },
+    {
+      "id": "snowfall",
+      "title": "Snowfall",
+      "artist": "Scott Buckley",
+      "length": 248,
+      "ratio": [6, 5],
+      "src": "assets/music/snowfall.mp3",
+      "license": {
+        "type": "CC BY 4.0",
+        "sourceUrl": "https://www.scottbuckley.com.au/library/snowfall/",
+        "basis": "https://creativecommons.org/licenses/by/4.0/",
+        "allowPublicHosting": true,
+        "attribution": "“Snowfall” by Scott Buckley, CC BY 4.0（调整过音量和格式）"
+      }
+    },
+    {
+      "id": "wildflowers",
+      "title": "Wildflowers",
+      "artist": "Scott Buckley",
+      "length": 322,
+      "ratio": [7, 5],
+      "src": "assets/music/wildflowers.mp3",
+      "license": {
+        "type": "CC BY 4.0",
+        "sourceUrl": "https://www.scottbuckley.com.au/library/wildflowers/",
+        "basis": "https://creativecommons.org/licenses/by/4.0/",
+        "allowPublicHosting": true,
+        "attribution": "“Wildflowers” by Scott Buckley, CC BY 4.0（调整过音量和格式）"
+      }
+    },
+    {
+      "id": "letting-go",
+      "title": "I’m Letting Go",
+      "artist": "Josh Woodward",
+      "length": 192,
+      "ratio": [3, 2],
+      "src": "assets/music/letting-go.mp3",
+      "license": {
+        "type": "CC BY 4.0",
+        "sourceUrl": "https://www.joshwoodward.com/song/ImLettingGo",
+        "basis": "https://creativecommons.org/licenses/by/4.0/",
+        "allowPublicHosting": true,
+        "attribution": "“I’m Letting Go” by Josh Woodward, CC BY 4.0（调整过音量和格式）"
+      }
+    }
+  ]
 }

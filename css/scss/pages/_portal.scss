@@ -281,33 +281,13 @@
   cursor: pointer;
   transition: background-color .18s ease;
 
-  > svg,
-  .music-glyph__note {
+  --mp-ico-w: 2px; // 音乐播放时那四根条的线宽，和旁边图标一样
+
+  > svg {
     width: 30px;
     height: 30px;
     filter: drop-shadow(var(--portal-shadow));
   }
-
-  .music-glyph { width: 30px; height: 30px; flex-basis: 30px; }
-  .music-glyph__note { transition: transform var(--tool-dur, 200ms) ease; }
-
-  // 播放进度环(music-player.js 在播放时给按钮加 data-ring)
-  .music-ring {
-    position: absolute;
-    top: -6px;
-    left: -6px;
-    width: 42px;
-    height: 42px;
-    overflow: visible;
-    pointer-events: none;
-    transform: rotate(-90deg);
-    opacity: 0;
-    transition: opacity .2s ease;
-
-    circle { fill: none; stroke-width: 1.75; }
-  }
-
-  .music-ring__progress { stroke: var(--portal-ink); }
 
   &:hover,
   &[aria-expanded="true"] { background: rgb(255 255 255 / .14); }
@@ -415,11 +395,8 @@
   // 两侧是角落按钮,只留作者和授权
   .portal-credit { font-size: 10px; }
   .portal-credit__name { display: none; }
-  .portal-icon { width: 42px; height: 42px; }
-  .portal-icon > svg,
-  .portal-icon .music-glyph,
-  .portal-icon .music-glyph__note { width: 24px; height: 24px; }
-  .portal-icon .music-ring { top: -5px; left: -5px; width: 34px; height: 34px; }
+  .portal-icon { --mp-ico-w: 1.6px; width: 42px; height: 42px; }
+  .portal-icon > svg { width: 24px; height: 24px; }
 }
 
 // 矮屏(手机横屏):时间往上收,给入口留出空间

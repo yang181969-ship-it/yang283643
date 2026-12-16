@@ -40,10 +40,14 @@ script of `index.html` (`live: false` = shown dimmed as "coming soon", legacy re
   (Home: `data/activity.json`), article and word counts from Blog's `/meta.json`. Every source may be missing: the rest still
   renders. Only dates and counts are public, never commit messages; nothing from Ledger's financial data.
 
-The music panel is the native dialog `#tool-music` in `index.html` (open / close: `js/site-shell.js`, player: `js/music-player.js`,
-styles: `components/_rail-widget.scss`, `layout/_shell.scss`). It always uses the light blue look: the appearance settings
-(theme, paper styles, dark mode), the old page shell (`.layout`, `.site-bar`), back-to-top and `templates/` were removed
-in 2026-12 (recover them from Git history).
+The music panel is a native dialog built by `js/music-player.js` and opened by `[data-music-open]`. `js/portal.js` loads the
+script on the first click, or at once when music was playing on the previous page. Tracks and credits: `data/playlist.json`;
+audio: `assets/music/` (every file must be approved in `scripts/17-check-music.mjs`, see `scripts/README.md`). The credit line
+under the playlist must stay: CC BY requires it. Position and volume live in the cookie `y181_music` on `.yang181969.com`,
+so playback continues between sites. **Blog uses the same player**: `js/music-player.js`, `components/_music-player.scss` and
+`_music-trigger.scss` are shared, change them here first; only `_music-skin.scss` (the `--mp-*` values) belongs to this site.
+The old player, the appearance settings (theme, paper styles, dark mode), the old page shell (`.layout`, `.site-bar`),
+back-to-top and `templates/` were removed in 2026-12 (recover them from Git history).
 
 Old URLs are only redirects (head script of `index.html`): `?page=about&tab=stats` → Stats; `?page=update`,
 `?page=about&tab=update` → Activity; `?page=notes` → Blog; `?page=life|anime|gallery` → Life / Shelf once live, home until then.

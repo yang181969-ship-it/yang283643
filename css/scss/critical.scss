@@ -4,7 +4,8 @@
 
 @use 'base/theme-vars';
 @use 'base/reset';
-@use 'layout/shell';
+@use 'layout/safe-area';
+@use 'components/music-trigger';
 @use 'pages/portal';
 
 // 面板样式加载前不把隐藏的正文铺到主页上。

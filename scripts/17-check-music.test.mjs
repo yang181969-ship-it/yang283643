@@ -136,6 +136,8 @@ const LICENSED_TRACK = {
   id: 'track-001',
   title: 'Song',
   artist: 'Artist',
+  length: 60,
+  ratio: [3, 2],
   src: 'assets/music/song.mp3',
   license: {
     type: 'CC BY 4.0',
@@ -165,7 +167,7 @@ test('a playlist track without license metadata is blocked', () => {
   assert.ok(result.problems[0].errors.some((e) => e.includes('license')));
 });
 
-test('future extension: a reviewed, hash-bound approval passes; any mismatch blocks', () => {
+test('a reviewed, hash-bound approval passes; any mismatch blocks', () => {
   const root = makeRepo({
     files: { 'assets/music/song.mp3': ID3 },
     force: ['assets/music/song.mp3'],
@@ -195,8 +197,16 @@ test('project .gitignore ignores audio and lyrics in any letter case', () => {
   }
 });
 
-test('the real project passes with the current empty library', () => {
+test('a playlist track the player cannot draw is blocked', () => {
+  const { length, ratio, ...bare } = LICENSED_TRACK;
+  const result = runCheck({ root: makeRepo({ playlist: JSON.stringify({ tracks: [bare] }) }), approvals: [] });
+  assert.ok(result.problems[0].errors.some((e) => e.includes('length')));
+  assert.ok(result.problems[0].errors.some((e) => e.includes('ratio')));
+});
+
+test('the real project passes, and every published audio file is in the playlist', () => {
   const result = runCheck({ root: ROOT });
   assert.deepEqual(result.problems, []);
-  assert.deepEqual(result.media, []);
+  const listed = new Set(result.tracks.map((t) => t.src));
+  assert.deepEqual(result.media.filter((m) => !listed.has(m.path)), []);
 });

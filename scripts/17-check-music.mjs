@@ -11,9 +11,9 @@
 // 2. Playlist: every track in data/playlist.json needs complete license metadata AND its audio must be
 //    in the manual approval list below.
 //
-// No music is currently cleared for public hosting, so APPROVED_MEDIA is empty and any publishable
-// audio or lyric file fails the build. Filling in license fields in playlist.json never approves a file
-// on its own. This check only prevents omissions; it is not a legal review.
+// Any publishable audio or lyric file that is not in APPROVED_MEDIA fails the build. Filling in license
+// fields in playlist.json never approves a file on its own. This check only prevents omissions; it is not
+// a legal review.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -36,7 +36,33 @@ const SKIP_DIRS = new Set(['.git', 'node_modules']);
 // evidence. The entry is bound to the file content: replacing the file invalidates it.
 //   { path: 'assets/music/song.mp3', sha256: '<64 hex chars>', reviewedBy: '审核人',
 //     reviewedAt: 'YYYY-MM-DD', evidence: '授权凭据存档位置 / 编号' }
-export const APPROVED_MEDIA = Object.freeze([]);
+const REVIEW = { reviewedBy: 'Claude 核对来源页，Ethan 选定', reviewedAt: '2026-12-16' };
+export const APPROVED_MEDIA = Object.freeze([
+  { path: 'assets/music/wtc1-prelude-1.mp3',
+    sha256: '1eb13763a6ed570c563da54412a5b9fb914cf382a460a00a50f3d1cc628f9be7',
+    ...REVIEW, evidence: 'https://archive.org/details/bach-well-tempered-clavier-book-1' },
+  { path: 'assets/music/pathetique-2.mp3',
+    sha256: '0aa921e307c029d27e82f6b664c0238f20e4e91c18ed30d894ebebcac34728df',
+    ...REVIEW, evidence: 'https://commons.wikimedia.org/wiki/File:Beethoven,_Sonata_No._8_in_C_Minor_Pathetique,_Op._13_-_II._Adagio_cantabile.ogg' },
+  { path: 'assets/music/chopin-nocturne-9-2.mp3',
+    sha256: 'efa0efcaa3e06ebd01595cfb5609ad7266936c5218870b3b1664afa3f88fc98e',
+    ...REVIEW, evidence: 'https://archive.org/details/musopen-chopin-complete-works-flac' },
+  { path: 'assets/music/chopin-prelude-15.mp3',
+    sha256: 'b927b1867a688ee90d1b10ef84fd6204f5221713088eff342bf41bdfcceec3a8',
+    ...REVIEW, evidence: 'https://archive.org/details/musopen-chopin-complete-works-flac' },
+  { path: 'assets/music/moonlight-sb.mp3',
+    sha256: '44f505b60ee2594e4a82164e59dbc6323473e799a47c06e38e811cb18df08678',
+    ...REVIEW, evidence: 'https://www.scottbuckley.com.au/library/moonlight/' },
+  { path: 'assets/music/snowfall.mp3',
+    sha256: 'bda012fb6831d48076b0c4649f669b5f2a9661da11d0d6246b0ea49a2a9c0b77',
+    ...REVIEW, evidence: 'https://www.scottbuckley.com.au/library/snowfall/' },
+  { path: 'assets/music/wildflowers.mp3',
+    sha256: 'ec4b5ba7389be0913429f147802c2262b72cc4e6f88662b1988bc7484964e1dc',
+    ...REVIEW, evidence: 'https://www.scottbuckley.com.au/library/wildflowers/' },
+  { path: 'assets/music/letting-go.mp3',
+    sha256: '3de9f0e2689338265b9f67d90b93ccaeae6938690632d511198c768109e6d229',
+    ...REVIEW, evidence: 'https://www.joshwoodward.com/song/ImLettingGo' },
+]);
 
 const PLACEHOLDERS = new Set(['', 'unknown', 'todo', 'tbd', 'n/a', 'na', 'none', '-', '—', '未知', '待定', '待补充', '无']);
 // 这些许可类型不强制要求署名;其余类型必须填写 attribution
@@ -151,7 +177,7 @@ export function detectMedia(root, rel) {
 // ------------------------------------------------------------------
 export function approvalProblem(root, rel, approvals) {
   const entry = approvals.find((item) => item?.path === rel);
-  if (!entry) return '未在人工批准清单 APPROVED_MEDIA 中(当前没有任何音乐获准公开发布)';
+  if (!entry) return '未在人工批准清单 APPROVED_MEDIA 中';
   if (!isFilled(entry.reviewedBy) || !isFilled(entry.reviewedAt) || !isFilled(entry.evidence)) {
     return '批准记录缺少 reviewedBy / reviewedAt / evidence';
   }
@@ -173,6 +199,10 @@ export function validateTrack(track, { root = DEFAULT_ROOT, approvals = APPROVED
   if (!isFilled(track.id)) errors.push('缺少 id');
   if (!isFilled(track.title)) errors.push('缺少歌曲名称 title');
   if (!isFilled(track.artist)) errors.push('缺少作者或表演者 artist');
+  if (!(track.length > 0)) errors.push('缺少时长 length(秒)');
+  if (!Array.isArray(track.ratio) || track.ratio.length !== 2 || !track.ratio.every((n) => Number.isInteger(n) && n > 0)) {
+    errors.push('缺少封面曲线的频率比 ratio,例如 [3, 2]');
+  }
 
   if (!isFilled(track.src)) {
     errors.push('缺少音频路径 src');
