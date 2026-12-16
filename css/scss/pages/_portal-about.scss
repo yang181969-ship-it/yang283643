@@ -1,7 +1,7 @@
 // ============================================================
 // 关于页 .portal-about（index.html 中 [data-portal-panel="about"]）；更新页、统计页也用这套外壳，见 _portal-updates.scss、_portal-stats.scss
 // 主页上的一层：:root[data-panel="about"]（或 activity、stats）时显示对应的那一块，主页 UI 淡出，背景图留着、稍微压暗。
-// 左边是名字、标签、为什么做、联系方式；右边铺开几块：五个子站、能看 / 不能看、指南、怎么做的。
+// 左边是名字、标签、为什么做、联系方式；右边铺开几块：四个子站、能看 / 不能看、指南、怎么做的。
 // 窄屏（≤1080px）排成一列，联系方式挪到最后。
 // ============================================================
 
@@ -201,17 +201,16 @@
   }
 }
 
-// ---------- 五个子站：上线的两块宽，筹备中的三块窄 ----------
+// ---------- 四个子站：两行两列 ----------
 .portal-about__sites {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 14px;
 }
 
 .portal-about .portal-about__site {
   @include portal-glass;
-  grid-column: span 3;
   display: grid;
   grid-template-columns: 34px 1fr;
   gap: 2px 14px;
@@ -230,7 +229,6 @@
   &:focus-visible { border-radius: 14px; }
 
   &.is-soon {
-    grid-column: span 2;
     svg,
     .portal-about__site-name { opacity: .85; }
   }
@@ -295,18 +293,11 @@
 @media (max-width: 640px) {
   .portal-about__right { grid-template-columns: minmax(0, 1fr); }
 
-  .portal-about__sites {
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-  }
+  .portal-about__sites { gap: 12px; }
 
-  .portal-about .portal-about__site,
-  .portal-about .portal-about__site.is-soon {
-    grid-column: span 1;
+  .portal-about .portal-about__site {
     display: block;
     padding: 16px;
-
-    &:last-child { grid-column: 1 / -1; }
   }
 
   .portal-about__site-name,

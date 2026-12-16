@@ -13,12 +13,12 @@ independent sub-sites. Sub-sites are configured in one place, `window.y181Sites`
 script of `index.html` (`live: false` = shown dimmed as "coming soon", legacy redirects go home):
 
 - **Ledger** `ledger.yang181969.com` (finance, live) · **Blog** `blog.yang181969.com` (notes, live)
-- **Health** `health.yang181969.com` · **Life** `life.yang181969.com` · **Shelf** `shelf.yang181969.com` (planned)
+- **Health** `health.yang181969.com` · **Shelf** `shelf.yang181969.com` (planned)
 
 `index.html` is a single-page shell with four pages, addressed with `?page=...`:
 
 - **Home** (`index.html`): full-screen portal `[data-portal]` (`js/portal.js`):
-  name, local clock and date, five sub-site buttons, © line (plain text), Email / GitHub (bottom left),
+  name, local clock and date, four sub-site buttons, © line (plain text), Email / GitHub (bottom left),
   Music / About (bottom right). Its background is a random picture with light motion (`js/portal-bg.js`, loaded
   asynchronously right after `[data-portal-scene]`): bright pictures 6:00-18:00 local time, dark ones otherwise; it changes
   only on reload (`?bg=<id>` forces one). Pictures live in `assets/backgrounds/` (`<id>.webp` landscape, `<id>-p.webp`
@@ -50,7 +50,7 @@ The old player, the appearance settings (theme, paper styles, dark mode), the ol
 back-to-top and `templates/` were removed in 2026-12 (recover them from Git history).
 
 Old URLs are only redirects (head script of `index.html`): `?page=about&tab=stats` → Stats; `?page=update`,
-`?page=about&tab=update` → Activity; `?page=notes` → Blog; `?page=life|anime|gallery` → Life / Shelf once live, home until then.
+`?page=about&tab=update` → Activity; `?page=notes` → Blog; `?page=gallery`, `?page=life&tab=collections` → Shelf once live, home until then; `?page=life|anime` → home.
 Do not add new links to them. The old Notes / Life / Gallery / Anime pages, home cards, search, calendar and
 focus timer were removed in 2026-12 (recover them from Git history if a sub-site needs them).
 `html/notes-detail.html` only redirects to Blog.
