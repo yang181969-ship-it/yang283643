@@ -1,5 +1,13 @@
 [
   {
+    "file": "content/updates/2026-12-16-music.md",
+    "title": "终于又有音乐了",
+    "date": "2026-12-16",
+    "site": "home",
+    "version": "2.21–2.22",
+    "summary": "空了很久的播放器重新做了一遍，放上了 8 首授权清楚的曲子。主站和博客用同一个播放器，从这边走到那边，歌会接着放。"
+  },
+  {
     "file": "content/updates/2026-12-16-loading.md",
     "title": "主页轻了一圈",
     "date": "2026-12-16",
