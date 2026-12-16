@@ -24,7 +24,7 @@ script of `index.html` (`live: false` = shown dimmed as "coming soon", legacy re
   only on reload (`?bg=<id>` forces one). Pictures live in `assets/backgrounds/` (`<id>.webp` landscape, `<id>-p.webp`
   portrait); author and licence are shown under the © line and must stay for CC BY / CC BY-SA pictures. Motion strength is the
   single constant `STRENGTH`. To add pictures, see the header of `js/portal-bg.js`.
-  The former "Endless Valley" canvas scene (`js/endless-valley.js`, source in `../endless-valley`) is kept but no longer loaded.
+  The former "Endless Valley" canvas scene is archived in the separate `../endless-valley` repository. Home no longer ships its bundle.
   There is no startup loader any more.
 - **About** (`?page=about`), **Activity** (`?page=activity`) and **Stats** (`?page=stats`) are layers on top of the portal, not separate documents:
   `:root[data-panel="about|activity|stats"]` shows the matching `[data-portal-panel]` (markup in
@@ -90,8 +90,7 @@ scripts/     Build, data-generation and browser-check scripts (see scripts/READM
 ```
 
 Generated files: `css/style.css`, `css/critical.css`, the inlined critical CSS and `?v=` asset
-versions in `index.html`, `data/updates-index.json`, `js/endless-valley.js` (built in
-`../endless-valley` with `node scripts/build.mjs --to-site`). Regenerate them with the
+versions in `index.html`, `data/updates-index.json`. Regenerate them with the
 npm scripts (`npm run build`, `npm run build:critical`, `npm run inline:critical`, `npm run build:all`)
 instead of editing them by hand.
 

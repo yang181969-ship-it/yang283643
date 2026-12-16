@@ -6,11 +6,11 @@
 
 | 命令 | 作用 |
 | --- | --- |
-| `npm run dev` | 监听 `css/scss/main.scss`,实时编译到 `css/style.css` |
-| `npm run build` | 编译并压缩完整样式到 `css/style.css` |
+| `npm run dev` | 监听 `css/scss/dev.scss`，合并入口与面板样式，实时编译到 `css/style.css` |
+| `npm run build` | 编译并压缩面板样式到 `css/style.css` |
 | `npm run build:critical` | 编译首屏关键样式到 `css/critical.css` |
 | `npm run inline:critical` | 把 `css/critical.css` 内联到 `index.html` |
-| `npm run build:all` | 依次执行音乐授权检查、更新索引、完整 CSS、critical CSS、critical 内联 |
+| `npm run build:all` | 依次执行音乐授权检查、更新索引、面板 CSS、critical CSS、critical 内联 |
 | `npm run aggregate:updates` | 扫描更新日志 Markdown,生成更新页索引数据 |
 | `npm run music:check` | 音乐版权闸门:扫描所有会发布的文件中的音频/歌词,并检查歌单授权元数据;未获人工批准即失败(`build:all` 第一步) |
 | `npm run music:test` | `music:check` 的正反用例测试(临时 Git 仓库,不改动项目) |
@@ -214,7 +214,7 @@ npm run inline:critical
 
 - 读取 `css/critical.css`。
 - 内联到 `index.html`(`15-version-assets.mjs` 也只处理这一个文档)。
-- 把完整 `css/style.css` 改成异步加载。
+- 把面板样式 `css/style.css` 改成异步加载。
 - 已有内联块会刷新到当前 critical CSS；重复执行不会重复插入，也不生成 `.bak`。
 
 通常由 `npm run build:all` 间接执行。

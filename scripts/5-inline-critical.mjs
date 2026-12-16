@@ -52,8 +52,8 @@ for (const htmlPath of HTML_FILES) {
   // 构造要替换进去的内容
   const replacement = `<!-- 关键 CSS:内联,首屏渲染零阻塞 -->
   <style>${criticalCSS}</style>
-  <!-- 完整 CSS:异步加载,不阻塞渲染 -->
-  <link rel="stylesheet" href="${cssHref}" media="print" onload="this.media='all'">
+  <!-- 面板 CSS:异步加载,不阻塞入口 -->
+  <link rel="stylesheet" href="${cssHref}" id="panel-style" media="print" onload="this.media='all'" onerror="this.dataset.failed='1'">
   <noscript><link data-fallback rel="stylesheet" href="${cssHref}"></noscript>`;
   
   // 匹配并替换(同时支持 ./ 和 ../ 前缀)

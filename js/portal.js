@@ -107,9 +107,15 @@
     else tile.classList.add("is-soon");
   });
 
+  const panelStyle = document.getElementById("panel-style");
   function syncPanel() {
     const show = root.dataset.panel || "";
     if (show === shown) return;
+    // 首次直达或慢网下立刻点开时，等样式生效再切换焦点，避免主页失去交互。
+    if (show && panelStyle.media !== "all") {
+      if (panelStyle.dataset.failed) toast(isZh ? "面板样式加载失败，请刷新" : "Styles failed to load. Please refresh.");
+      return;
+    }
     shown = show;
     ui.inert = Boolean(show); // 主页 UI 这时看不见，也不该被 Tab 到
     const panel = panels.find((p) => p.dataset.portalPanel === show);
@@ -161,6 +167,11 @@
     left.style.setProperty("--left-top", `${Math.max(0, Math.min(top - parseFloat(getComputedStyle(panel).paddingTop), spare))}px`);
   };
   window.addEventListener("resize", window._alignPanel);
+  panelStyle.addEventListener("load", () => {
+    syncPanel();
+    window._alignPanel();
+  }, { once: true });
+  panelStyle.addEventListener("error", syncPanel, { once: true });
 
   // 首次进入才请求。下载中切换标签时，各脚本初始化会重新读取当前页面。
   const pending = new Map();

@@ -1,11 +1,11 @@
 // ============================================================
-// 首屏样式 → css/critical.css，内联进 index.html 的 <head>。和 main.scss 一样，只少了播放器。
+// 首屏样式 → css/critical.css，内联进 index.html 的 <head>。只含入口和通用样式。
 // ============================================================
 
 @use 'base/theme-vars';
 @use 'base/reset';
 @use 'layout/shell';
 @use 'pages/portal';
-@use 'pages/portal-about';
-@use 'pages/portal-updates';
-@use 'pages/portal-stats';
+
+// 面板样式加载前不把隐藏的正文铺到主页上。
+:where([data-portal-panel]) { display: none; }

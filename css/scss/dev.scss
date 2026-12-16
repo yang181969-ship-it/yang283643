@@ -1,0 +1,3 @@
+// 本地监听时同时覆盖内联入口和面板，发布时由 build:all 分开构建。
+@use 'critical';
+@use 'main';

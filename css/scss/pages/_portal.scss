@@ -81,6 +81,19 @@
   opacity: 0;
 }
 
+.portal-scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: rgb(8 12 20);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .35s ease;
+}
+
+.portal-ui { transition: opacity .25s ease; }
+
 // ---------- 前景 UI ----------
 .portal-ui {
   position: relative;
