@@ -162,5 +162,35 @@
   };
   window.addEventListener("resize", window._alignPanel);
 
+  // 首次进入才请求。下载中切换标签时，各脚本初始化会重新读取当前页面。
+  const pending = new Map();
+  function loadFeature(key) {
+    const source = document.querySelector('[data-feature="' + key + '"]');
+    if (!source || pending.has(key)) return;
+    const script = document.createElement("script");
+    pending.set(key, script);
+    script.src = source.dataset.src;
+    if (key === "music") script.onload = () => window.removeEventListener("y181:music-play-track", queueTrack);
+    script.onerror = () => {
+      pending.delete(key);
+      script.remove();
+      toast(isZh ? "加载失败，请重新打开" : "Loading failed. Please reopen.");
+    };
+    document.head.append(script);
+  }
+  window.addEventListener("y181:pagechange", () => loadFeature(root.dataset.panel));
+  window.addEventListener("site-panel:open", (event) => loadFeature(event.detail.key));
+  // 保留跨页续播和其他组件首次点歌的入口。
+  try {
+    if (localStorage.getItem("y181_music_state")) loadFeature("music");
+  } catch {}
+  function queueTrack(event) {
+    loadFeature("music");
+    pending.get("music")?.addEventListener("load", () => {
+      window.dispatchEvent(new CustomEvent(event.type, { detail: event.detail }));
+    }, { once: true });
+  }
+  window.addEventListener("y181:music-play-track", queueTrack);
+
   tick();
 })();

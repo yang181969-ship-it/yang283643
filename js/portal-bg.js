@@ -8,7 +8,7 @@
  *   强弱统一由 STRENGTH 控制；系统设置了「减少动态效果」时只显示静态图；离开主页或切到后台时停下。
  * - 图片作者和授权显示在版权行下面。CC BY / CC BY-SA 的图必须署名，不要去掉。
  *
- * 这个脚本在 index.html 的 [data-portal-scene] 后面同步加载，让背景和时钟一起出现。
+ * 这个脚本在 index.html 的 [data-portal-scene] 后面异步加载，不阻塞入口解析。
  *
  * 清单字段（坐标都是整张图上的比例，左上角为原点）：
  *   w h 尺寸；crop 竖屏版在整张图里的左右边界；focus 裁切时保留的位置；shade 整体压暗，让白字清楚
@@ -377,7 +377,7 @@
       canvas.height = Math.round(H * dpr);
     }
     gl?.viewport(0, 0, glEl.width, glEl.height);
-    if (current && portrait !== W / H <= 0.75) load(); // 手机横竖屏切换
+    if (token && portrait !== (W / H <= 0.75)) load(); // 手机横竖屏切换
   }
 
   /* ---------- 署名 ---------- */

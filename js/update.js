@@ -372,4 +372,5 @@
   }, true);
 
   window.addEventListener("y181:pagechange", sync);
+  sync(); // 首次切入时脚本才下载，按当前网址初始化
 })();

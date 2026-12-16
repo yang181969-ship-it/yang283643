@@ -20,7 +20,7 @@ script of `index.html` (`live: false` = shown dimmed as "coming soon", legacy re
 - **Home** (`index.html`): full-screen portal `[data-portal]` (`js/portal.js`):
   name, local clock and date, five sub-site buttons, © line (plain text), Email / GitHub (bottom left),
   Music / About (bottom right). Its background is a random picture with light motion (`js/portal-bg.js`, loaded
-  synchronously right after `[data-portal-scene]`): bright pictures 6:00-18:00 local time, dark ones otherwise; it changes
+  asynchronously right after `[data-portal-scene]`): bright pictures 6:00-18:00 local time, dark ones otherwise; it changes
   only on reload (`?bg=<id>` forces one). Pictures live in `assets/backgrounds/` (`<id>.webp` landscape, `<id>-p.webp`
   portrait); author and licence are shown under the © line and must stay for CC BY / CC BY-SA pictures. Motion strength is the
   single constant `STRENGTH`. To add pictures, see the header of `js/portal-bg.js`.
