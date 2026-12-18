@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // ============================================================
 // 网站版本号：大版本.小版本（例如 2.8）
-//   小版本 = 这个大版本以来「改动网站本身」的提交数；只改 ignore 里路径的提交
-//   （文章、更新日志等）不算，合并提交不算。date = 最后一次改动网站本身的日期。
+//   小版本 = N.0 那天之后，有几天「改动过网站本身」：同一天提交多少次都只加一。
+//   只改 ignore 里路径的提交（文章、更新日志等）不算，合并提交不算。date = 最后一次改动网站本身的日期。
 //   页面上的版本号都从 version.json 读（见各仓库 AGENTS.md「版本号」）。
 //
 // 数字由 git 历史算出，存在 version.json 里。每次提交时 .githooks/pre-commit
@@ -40,11 +40,16 @@ function serialize({ major, minor, date, after, ignore }) {
 const spec = ignore => [".", ...[FILE, ...ignore].map(p => `:(exclude)${p}`)];
 const today = () => new Date().toLocaleDateString("sv-SE");   // 本机时区的 YYYY-MM-DD
 
-// N.0 之后改动网站本身的提交数；after 的下一个提交就是 N.0（它可能只改了 version.json），还没有就返回 -1
-function countSince(after, ignore) {
+// N.0 那天之后，哪几天改动过网站本身；pending = 这次提交本身也算一次改动。
+// after 的下一个提交就是 N.0（它可能只改了 version.json），还没有就是 0 天
+function countDays(after, ignore, pending) {
   const release = git("rev-list", "--topo-order", "--reverse", `${after}..HEAD`).split("\n")[0];
-  if (!release) return -1;
-  return Number(git("rev-list", "--count", "--no-merges", "--full-history", `${release}..HEAD`, "--", ...spec(ignore)));
+  if (!release) return 0;
+  const days = (...args) => git("log", "--date=format-local:%Y-%m-%d", "--format=%cd", ...args).split("\n").filter(Boolean);
+  const changed = new Set(days("--no-merges", "--full-history", `${release}..HEAD`, "--", ...spec(ignore)));
+  if (pending) changed.add(today());
+  changed.delete(days("-1", release)[0]);
+  return changed.size;
 }
 
 // after..HEAD 之间最后一次改动网站本身的日期
@@ -70,7 +75,7 @@ function compute(config, pending) {
     // 新大版本：after 记成当前 HEAD，这次提交就是 N.0
     return { ...config, minor: 0, date: pending ? today() : config.date ?? today(), after: pending ? git("rev-parse", "HEAD") : config.after };
   }
-  const minor = Math.max(0, countSince(config.after, config.ignore) + (pending ? 1 : 0));
+  const minor = countDays(config.after, config.ignore, pending);
   return { ...config, minor, date: pending ? today() : lastChange(config.after, config.ignore) ?? config.date ?? today() };
 }
 

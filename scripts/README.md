@@ -122,7 +122,7 @@ npm run aggregate:updates
 | 字段 | 说明 |
 | --- | --- |
 | `@site: blog` | 属于哪个站:`home`、`blog`、`ledger`;`series` 是 1.0 → 2.0 那篇。1.0 时期的日志没有这个字段,自动归为 `v1` |
-| `@version: 2.13–2.17` | 对应的版本,一个或一段(中间用 –)。`home`、`blog`、`ledger` 必填 |
+| `@version: 2.10–2.11` | 对应的版本,一个或一段(中间用 –)。同一个站的各篇首尾相接,日期是最后一个版本那天。`home`、`blog`、`ledger` 必填 |
 | `@date: YYYY-MM-DD` | 更新日期。不填时从文件名推断 |
 | `@summary: 文本` | 列表上的两行摘要。不填时从正文自动截取 |
 
@@ -146,7 +146,7 @@ npm run aggregate:updates
 
 ### 新增更新日志
 
-1. 在 `content/updates/` 新增一篇 `YYYY-MM-DD-<英文短名>.md`(文件名会出现在网址里,发布后不要改)。
+1. 每个站每天最多一篇:当天已经有了就扩写那篇,不另开。没有才在 `content/updates/` 新增一篇 `YYYY-MM-DD-<英文短名>.md`(文件名会出现在网址里,发布后不要改)。
 2. 写标题和 `@site`、`@version`、`@date`、`@summary`,正文小标题用 `##`;支持的写法见 `js/update.js`。
 3. 图片放 `assets/updates/`,用 webp,正文里写 `![说明](/assets/updates/文件名.webp)`,独占一行。
 4. 运行 `npm run aggregate:updates`,检查更新页。
