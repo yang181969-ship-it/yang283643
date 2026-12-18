@@ -1,5 +1,13 @@
 [
   {
+    "file": "content/updates/2026-12-18-brackets.md",
+    "title": "括号不再乱变大",
+    "date": "2026-12-18",
+    "site": "blog",
+    "version": "2.44",
+    "summary": "只有字母、数字的括号换回了普通括号，写作后台也会提醒该用哪种；《Gosper 算法》修订了一遍，知识库多了「超几何项」。"
+  },
+  {
     "file": "content/updates/2026-12-16-music.md",
     "title": "终于又有音乐了",
     "date": "2026-12-16",
