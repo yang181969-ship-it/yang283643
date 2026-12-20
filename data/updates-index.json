@@ -1,5 +1,13 @@
 [
   {
+    "file": "content/updates/2026-12-21-problems.md",
+    "title": "杂题先看题目",
+    "date": "2026-12-21",
+    "site": "blog",
+    "version": "2.9",
+    "summary": "杂题的页面重新排过，打开先看到题目，难度和来源跟在后面，用到的定理列在最后；写作后台打【】就能引用别的文章；新写了一道六次方程。"
+  },
+  {
     "file": "content/updates/2026-12-18-version.md",
     "title": "版本号慢下来了",
     "date": "2026-12-18",
