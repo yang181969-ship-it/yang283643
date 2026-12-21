@@ -45,7 +45,7 @@
     const hadFocus = sitesEl.contains(document.activeElement);
     sitesEl.innerHTML = SITES.map((s) => {
       const count = s.id ? items.filter((i) => i.site === s.id).length : items.length;
-      const now = s.version ? `<span class="portal-updates__now">${esc(s.version)}<small>${esc(shortDate(s.date))}</small></span>` : "<span></span>";
+      const now = s.version ? `<span class="portal-updates__now">V${esc(s.version)}<small>${esc(shortDate(s.date))}</small></span>` : "<span></span>";
       return `<a href="${esc(url(s.id))}"${s.id === site ? ' aria-current="true"' : ""}><span>${esc(s.name)}</span>${now}<span class="portal-updates__count">${count}<i> 篇</i></span></a>`;
     }).join("");
     // 手机上分类是横着滑的，让选中的那个露出来
@@ -84,7 +84,7 @@
         month = `${y}-${m}`;
         html += `<h2 class="portal-updates__month">${y} 年 ${Number(m)} 月</h2><ol class="portal-updates__list">`;
       }
-      const tag = item.site === "series" || item.site === "v1" ? nameOf(item.site) : `${nameOf(item.site)}<b>${esc(item.version)}</b>`;
+      const tag = item.site === "series" || item.site === "v1" ? nameOf(item.site) : `${nameOf(item.site)}<b>V${esc(item.version)}</b>`;
       html += `<li><a class="portal-updates__item${item.site === "series" ? " is-milestone" : ""}" href="${esc(url(site, tokenOf(item)))}">
         <time datetime="${item.date}">${m}-${d}</time>
         <span class="portal-updates__text">
@@ -125,7 +125,7 @@
     else {
       try {
         const content = await loadContent(item.file);
-        const tag = [nameOf(item.site), item.version].filter(Boolean).join(" ");
+        const tag = [nameOf(item.site), item.version && `V${item.version}`].filter(Boolean).join(" ");
         body = `<h2 class="portal-updates__title" tabindex="-1">${esc(item.title)}</h2>
           <p class="portal-updates__meta"><time datetime="${item.date}">${esc(longDate(item.date))}</time><span>${esc(tag)}</span></p>
           <div class="portal-updates__body">${renderMarkdown(content)}</div>`;

@@ -1,5 +1,13 @@
 [
   {
+    "file": "content/updates/2026-12-21-version-v.md",
+    "title": "版本号前面多了一个 V",
+    "date": "2026-12-21",
+    "site": "home",
+    "version": "2.7",
+    "summary": "更新页、统计页和博客里的版本号，都从 2.9 这样的数字改成了 V2.9。"
+  },
+  {
     "file": "content/updates/2026-12-21-problems.md",
     "title": "杂题先看题目",
     "date": "2026-12-21",

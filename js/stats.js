@@ -62,7 +62,7 @@
     const rows = SITES.map(([id, name]) => {
       const log = (logs || []).find((l) => l.site === id && l.version);
       const v = versions[id] || (log && { version: log.version.split("–").pop(), date: log.date });
-      return `<div><dt>${name}</dt><dd>${v ? `${esc(v.version)}<small>${esc(v.date.slice(5))} 更新</small>` : "—"}</dd></div>`;
+      return `<div><dt>${name}</dt><dd>${v ? `V${esc(v.version)}<small>${esc(v.date.slice(5))} 更新</small>` : "—"}</dd></div>`;
     });
     versionsEl.innerHTML = `<div><dt>建站日期</dt><dd>${y} 年 ${m} 月 ${d} 日</dd></div>${rows.join("")}`;
   }
