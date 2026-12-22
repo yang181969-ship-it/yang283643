@@ -1,5 +1,13 @@
 [
   {
+    "file": "content/updates/2026-12-22-corrections.md",
+    "title": "改了几篇文章里的错",
+    "date": "2026-12-22",
+    "site": "blog",
+    "version": "2.10",
+    "summary": "把已经发布的文章检查了一遍，六篇有修改，其中五篇是数学上的更正；写作后台可以把文章导出成 PDF 和 Markdown。"
+  },
+  {
     "file": "content/updates/2026-12-21-version-v.md",
     "title": "版本号前面多了一个 V",
     "date": "2026-12-21",
