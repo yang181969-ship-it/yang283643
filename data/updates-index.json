@@ -1,5 +1,13 @@
 [
   {
+    "file": "content/updates/2026-12-24-two-sites.md",
+    "title": "主页只留下两个入口",
+    "date": "2026-12-24",
+    "site": "home",
+    "version": "2.8",
+    "summary": "撤掉了一直写着「筹备中」的 Health 和 Shelf，主页现在只有 Ledger 和 Blog。"
+  },
+  {
     "file": "content/updates/2026-12-24-quaternions.md",
     "title": "新文章：三维空间的旋转与四元数",
     "date": "2026-12-24",

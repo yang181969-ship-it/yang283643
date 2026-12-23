@@ -13,7 +13,7 @@ independent sub-sites. Sub-sites are configured in one place, `window.y181Sites`
 script of `index.html` (`live: false` = shown dimmed as "coming soon", legacy redirects go home):
 
 - **Ledger** `ledger.yang181969.com` (finance, live) · **Blog** `blog.yang181969.com` (notes, live)
-- **Health** `health.yang181969.com` · **Shelf** `shelf.yang181969.com` (planned)
+- Health and Shelf were listed as "coming soon" until 2026-12-24; removed, no new sub-sites are planned for now.
 
 `index.html` is a single-page shell with four pages, addressed with `?page=...`:
 
@@ -50,7 +50,7 @@ The old player, the appearance settings (theme, paper styles, dark mode), the ol
 back-to-top and `templates/` were removed in 2026-12 (recover them from Git history).
 
 Old URLs are only redirects (head script of `index.html`): `?page=about&tab=stats` → Stats; `?page=update`,
-`?page=about&tab=update` → Activity; `?page=notes` → Blog; `?page=gallery`, `?page=life&tab=collections` → Shelf once live, home until then; `?page=life|anime` → home.
+`?page=about&tab=update` → Activity; `?page=notes` → Blog; `?page=gallery|life|anime` → home.
 Do not add new links to them. The old Notes / Life / Gallery / Anime pages, home cards, search, calendar and
 focus timer were removed in 2026-12 (recover them from Git history if a sub-site needs them).
 `html/notes-detail.html` only redirects to Blog.

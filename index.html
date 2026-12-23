@@ -18,13 +18,11 @@
 
   <script>
     (function () {
-      // 网站系列的子站：唯一配置来源。上线一个就把 live 改成 true，
+      // 网站系列的子站：唯一配置来源。加新的一站时在这里和下面两处入口各加一项；还没上线写 live: false，
       // 门户入口（js/portal.js）与旧地址跳转都读这里。
       var sites = {
         ledger: { name: 'Ledger', label: '记账', url: 'https://ledger.yang181969.com', live: true },
-        blog:   { name: 'Blog',   label: '笔记', url: 'https://blog.yang181969.com',   live: true },
-        health: { name: 'Health', label: '健康', url: 'https://health.yang181969.com', live: false },
-        shelf:  { name: 'Shelf',  label: '收藏', url: 'https://shelf.yang181969.com',  live: false }
+        blog:   { name: 'Blog',   label: '笔记', url: 'https://blog.yang181969.com',   live: true }
       };
       window.y181Sites = sites;
 
@@ -35,11 +33,7 @@
         page = 'home';
       }
       // 已拆分为子站的旧页面：子站已上线就跳过去，否则回到主页
-      var moved = {
-        notes: 'blog',
-        life: query.get('tab') === 'collections' ? 'shelf' : '',
-        gallery: 'shelf'
-      }[page];
+      var moved = { notes: 'blog' }[page];
       if (moved) {
         if (sites[moved].live) { window.location.replace(sites[moved].url); return; }
         goHome();
@@ -97,14 +91,6 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
           <span class="portal-site__label"><span class="portal-site__name">Blog</span><span class="portal-site__cn"> · 笔记</span></span>
         </a>
-        <a class="portal-site" href="https://health.yang181969.com" data-site="health">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/></svg>
-          <span class="portal-site__label"><span class="portal-site__name">Health</span><span class="portal-site__cn"> · 健康</span></span>
-        </a>
-        <a class="portal-site" href="https://shelf.yang181969.com" data-site="shelf">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg>
-          <span class="portal-site__label"><span class="portal-site__name">Shelf</span><span class="portal-site__cn"> · 收藏</span></span>
-        </a>
       </nav>
 
       <!-- 左下：联系方式（公开邮箱 / GitHub） -->
@@ -155,7 +141,7 @@
           </nav>
           <div class="portal-about__block portal-about__block--why">
             <p>我是 Ethan Xu。这里是我的数字人生记录器。</p>
-            <p>我没有把所有东西塞进一个网站，而是让每件事有自己的地方：钱记在 Ledger，想明白的数学写在 Blog，身体和收藏以后也会各有一处。哪个站在更新，大概就说明我最近在忙什么。</p>
+            <p>我没有把所有东西塞进一个网站，而是让每件事有自己的地方：钱记在 Ledger，想明白的数学写在 Blog。哪个站在更新，大概就说明我最近在忙什么。</p>
             <p>它首先是给我自己用的，有些门因此关着；开着的那些，欢迎随便看。</p>
           </div>
           <div class="portal-about__block portal-about__block--foot">
@@ -173,14 +159,6 @@
             <a class="portal-about__site" data-about-site="blog">
               <span class="portal-about__site-name">Blog<small>博客</small></span>
               <span class="portal-about__site-note">数学文章和杂题</span>
-            </a>
-            <a class="portal-about__site" data-about-site="health">
-              <span class="portal-about__site-name">Health<small>健康</small></span>
-              <span class="portal-about__site-note">筹备中</span>
-            </a>
-            <a class="portal-about__site" data-about-site="shelf">
-              <span class="portal-about__site-name">Shelf<small>收藏</small></span>
-              <span class="portal-about__site-note">以后会做成博物馆，展览我的所有兴趣</span>
             </a>
           </div>
           <div class="portal-about__block portal-about__block--open">
