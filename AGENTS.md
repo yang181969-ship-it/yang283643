@@ -24,7 +24,8 @@ script of `index.html` (`live: false` = shown dimmed as "coming soon", legacy re
   only on reload (`?bg=<id>` forces one). Pictures live in `assets/backgrounds/` (`<id>.webp` landscape, `<id>-p.webp`
   portrait); author and licence are shown under the © line and must stay for CC BY / CC BY-SA pictures. Motion strength is the
   single constant `STRENGTH`. To add pictures, see the header of `js/portal-bg.js`.
-  The former "Endless Valley" canvas scene is archived in the separate `../endless-valley` repository. Home no longer ships its bundle.
+  The former "Endless Valley" canvas scene was dropped for good, source included (2026-12-26); only its built `js/endless-valley.js`
+  is left, in Git history (before 255c78a).
   There is no startup loader any more.
 - **About** (`?page=about`), **Activity** (`?page=activity`) and **Stats** (`?page=stats`) are layers on top of the portal, not separate documents:
   `:root[data-panel="about|activity|stats"]` shows the matching `[data-portal-panel]` (markup in
