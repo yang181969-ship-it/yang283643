@@ -16,6 +16,12 @@ const OUTPUT_PATH = './data/updates-index.json';
 const SITES = ['series', 'home', 'blog', 'ledger', 'v1'];
 const VERSIONED = ['home', 'blog', 'ledger'];
 
+// 真实存在的日期（2026-02-30 不算）
+const isDay = (s) => {
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+};
+
 // ============================================================
 // 解析单个 md 文件 → 元数据对象
 // ============================================================
@@ -41,6 +47,7 @@ function parseUpdate(filePath) {
   const fail = (message) => { throw new Error(`${name}.md：${message}`); };
   if (!title) fail('没有标题（# 开头的一行）');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) fail('没有日期（@date: YYYY-MM-DD）');
+  if (!isDay(date)) fail(`日期 ${date} 不存在`);
   if (!SITES.includes(site)) fail(`@site 只能是 ${SITES.join(' / ')}`);
   if (VERSIONED.includes(site) && !/^\d+\.\d+(–\d+\.\d+)?$/.test(version)) fail('要写 @version，例如 2.15 或 2.13–2.17');
   if (!/^[\w.-]{1,120}$/.test(name)) fail('文件名只能用字母、数字、点、横线，它会出现在网址里');

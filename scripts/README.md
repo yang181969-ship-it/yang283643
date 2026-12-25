@@ -12,6 +12,7 @@
 | `npm run inline:critical` | 把 `css/critical.css` 内联到 `index.html` |
 | `npm run build:all` | 依次执行音乐授权检查、更新索引、面板 CSS、critical CSS、critical 内联 |
 | `npm run aggregate:updates` | 扫描更新日志 Markdown,生成更新页索引数据 |
+| `npm run updates:test` | `aggregate:updates` 日期检查的测试(临时目录,不改动项目) |
 | `npm run music:check` | 音乐版权闸门:扫描所有会发布的文件中的音频/歌词,并检查歌单授权元数据;未获人工批准即失败(`build:all` 第一步) |
 | `npm run music:test` | `music:check` 的正反用例测试(临时 Git 仓库,不改动项目) |
 
@@ -115,7 +116,7 @@ npm run aggregate:updates
 - 扫描 `content/updates/*.md`。
 - 解析每篇日志的标题、`@date`、`@site`、`@version`、`@summary`,写入 `data/updates-index.json`,供更新页读取。
 - 日期新的在前;同一天先按分类(1.0 → 2.0、主站、Blog、Ledger、1.0),再按版本号从新到旧。
-- 缺标题、缺日期、`@site` 写错或该写版本没写,会直接报错并指出是哪个文件。
+- 缺标题、缺日期、日期不存在(如 2026-02-30)、`@site` 写错或该写版本没写,会直接报错并指出是哪个文件。
 
 字段(写在标题下面,每行一个):
 
