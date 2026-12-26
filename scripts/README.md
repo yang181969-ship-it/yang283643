@@ -9,7 +9,7 @@
 | `npm run dev` | 监听 `css/scss/dev.scss`，合并入口与面板样式，实时编译到 `css/style.css` |
 | `npm run build` | 编译并压缩面板样式到 `css/style.css` |
 | `npm run build:critical` | 编译首屏关键样式到 `css/critical.css` |
-| `npm run inline:critical` | 把 `css/critical.css` 内联到 `index.html` |
+| `npm run inline:critical` | 把 `css/critical.css` 内联到 `index.html` 和 `404.html` |
 | `npm run build:all` | 依次执行音乐授权检查、更新索引、面板 CSS、critical CSS、critical 内联 |
 | `npm run aggregate:updates` | 扫描更新日志 Markdown,生成更新页索引数据 |
 | `npm run updates:test` | `aggregate:updates` 日期检查的测试(临时目录,不改动项目) |
@@ -95,7 +95,7 @@ npm run inline:critical
 作用:
 
 - 读取 `css/critical.css`。
-- 内联到 `index.html`(`15-version-assets.mjs` 也只处理这一个文档)。
+- 内联到 `index.html` 和 `404.html`(`15-version-assets.mjs` 也处理这两个文档)。
 - 把面板样式 `css/style.css` 改成异步加载。
 - 已有内联块会刷新到当前 critical CSS；重复执行不会重复插入，也不生成 `.bak`。
 

@@ -5,7 +5,7 @@ import crypto from 'node:crypto';
 // The shared shell depends on several scripts agreeing with the HTML; without a
 // version, a browser or edge cache can pair new markup with an older script.
 // Runs after CSS is compiled (postinline:critical), so style.css hashes are final.
-const files = ['index.html'];
+const files = ['index.html', '404.html'];
 const hashes = new Map();
 function versionOf(asset) {
   if (!hashes.has(asset)) {

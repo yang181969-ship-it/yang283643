@@ -95,7 +95,7 @@ scripts/     Build, data-generation and browser-check scripts (see scripts/READM
 ```
 
 Generated files: `css/style.css`, `css/critical.css`, the inlined critical CSS and `?v=` asset
-versions in `index.html`, `data/updates-index.json`. Regenerate them with the
+versions in `index.html` and `404.html`, `data/updates-index.json`. Regenerate them with the
 npm scripts (`npm run build`, `npm run build:critical`, `npm run inline:critical`, `npm run build:all`)
 instead of editing them by hand.
 
@@ -114,6 +114,13 @@ Stats     index.html?page=stats
 ```
 
 Page scripts must check that the address has not changed before applying asynchronous results.
+
+Any other address gets `404.html` with status 404 (Cloudflare Pages does so because the file is in the root; without it
+every address returns the home page with 200). It shares the portal styles and the random background with the home page and
+has only a link home. Paths in it must work from any depth: keep `<base href="/">`.
+
+**The Cloudflare Pages build command copies a fixed list of files into `dist`** (it is kept in the Pages project settings, not
+in this repository). A new file or folder in the root is not deployed until it is added to that list.
 
 ## 5. 版本号
 

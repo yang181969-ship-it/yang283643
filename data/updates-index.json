@@ -1,5 +1,13 @@
 [
   {
+    "file": "content/updates/2026-12-26-not-found.md",
+    "title": "走错了地方，会告诉你了",
+    "date": "2026-12-26",
+    "site": "home",
+    "version": "2.9",
+    "summary": "打开一个不存在的地址，以前会若无其事地显示主页，现在有了自己的 404 页。"
+  },
+  {
     "file": "content/updates/2026-12-26-checkup.md",
     "title": "把博客从头检查了一遍",
     "date": "2026-12-26",

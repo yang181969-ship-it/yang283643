@@ -8,6 +8,7 @@ import fs from 'fs';
 const CRITICAL_CSS_PATH = './css/critical.css';
 const HTML_FILES = [
   './index.html',
+  './404.html',
 ];
 
 // 每个 HTML 文件中,style.css 的引用可能是 ./css/style.css 或 ../css/style.css
