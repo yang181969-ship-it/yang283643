@@ -1,5 +1,13 @@
 [
   {
+    "file": "content/updates/2026-12-27-tickets.md",
+    "title": "先买票，后上车",
+    "date": "2026-12-27",
+    "site": "ledger",
+    "version": "2.20",
+    "summary": "火车票、机票可以把消费时间和乘车时间分开记，乘车时间以后再填；还没填的乘车时间和扣款时间，都收在流水页右上角的「待补」里。"
+  },
+  {
     "file": "content/updates/2026-12-26-not-found.md",
     "title": "走错了地方，会告诉你了",
     "date": "2026-12-26",
