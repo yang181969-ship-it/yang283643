@@ -1,9 +1,10 @@
 /* =============================================================
  * js/stats.js —— 统计页（?page=stats），主页上的一层
  *
- * 左边按网站筛选，下面是建站日期和各站版本号；右边是几个数字、全年更新日历、每个站每个月的次数。
+ * 左边按网站筛选，下面是建站日期和各站版本号；右边是几个数字、全年更新日历、每个站每个月的次数、AI 用量。
  * - 每天的次数读各站自己公开的 activity.json（提交时由钩子数好，见 scripts/activity.mjs），
  *   文章数和字数读博客的 meta.json，日志读 data/updates-index.json。哪个站读不到就先不算它，其余照常显示。
+ * - AI 用量读 data/ai-usage.json（每个月的总数，见 scripts/ai-usage.mjs），读不到就不显示这一块。
  * - 日历宽屏是一列一周的长条，手机（≤640px）是一个月一小块。
  * - 路由在 js/main.js；开关、焦点、_siteFile、_alignPanel 在 js/portal.js；样式在 pages/_portal-stats.scss。
  * ============================================================= */
@@ -15,7 +16,7 @@
   if (!panel) return;
   const root = document.documentElement;
   const $ = (s) => panel.querySelector(s);
-  const sitesEl = $("[data-stats-sites]"), tilesEl = $("[data-stats-tiles]"), calEl = $("[data-stats-calendar]"), monthsEl = $("[data-stats-months]"), versionsEl = $("[data-stats-versions]");
+  const sitesEl = $("[data-stats-sites]"), tilesEl = $("[data-stats-tiles]"), calEl = $("[data-stats-calendar]"), monthsEl = $("[data-stats-months]"), aiEl = $("[data-stats-ai]"), versionsEl = $("[data-stats-versions]");
 
   const BORN = "2026-04-13"; // 建站那天
   const SITES = [["home", "主站"], ["blog", "Blog"], ["ledger", "Ledger"]];
@@ -35,7 +36,7 @@
 
   // 次数：data[id] 没有 = 还在读，null = 没读到
   const data = {}, versions = {};
-  let logs = null, blog = null, started = false, ready = false, site = "", year = 0, picked = "", touched = false, shown = false;
+  let logs = null, blog = null, ai = null, started = false, ready = false, site = "", year = 0, picked = "", touched = false, shown = false;
 
   const countOn = (day, id = site) => (id ? data[id]?.[day] || 0 : sum(SITES.map(([s]) => data[s]?.[day] || 0)));
   const allDays = (id = "") => [...new Set((id ? [id] : SITES.map(([s]) => s)).flatMap((s) => Object.keys(data[s] || {})))].sort();
@@ -152,21 +153,44 @@
     renderDay(day);
   }
 
-  /* ---------- 每个站的每个月 ---------- */
-  function renderMonths() {
+  /* ---------- 每个月的柱子 ---------- */
+  const shownMonths = () => {
     const [from, to] = range();
     const first = at(from).getMonth(), last = at(to).getMonth();
-    const months = Array.from({ length: last - first + 1 }, (_, i) => first + i);
-    const rows = SITES.map(([id, name]) => [id, name, months.map((m) => sum(Object.entries(data[id] || {}).filter(([d]) => d.startsWith(`${year}-${pad(m + 1)}`)).map(([, n]) => n)))]);
-    const max = Math.max(1, ...rows.flatMap(([, , v]) => v));
-    monthsEl.innerHTML = `<div class="portal-stats__head"><h2>最近在忙哪个站</h2><p>每个月各改了多少次</p></div>
-      <div class="portal-stats__bars" style="--n:${months.length}">${rows.map(([id, name, v]) => `<div class="portal-stats__row${site && site !== id ? " is-off" : ""}"><span>${name}</span>${v.map((n, i) => `<span class="portal-stats__bar" role="img" aria-label="${name} ${months[i] + 1} 月 ${n} 次">${n ? `<b>${n}</b>` : ""}<i style="height:${n ? Math.max(3, (n / max) * 46) : 0}px"></i></span>`).join("")}</div>`).join("")}
+    return Array.from({ length: last - first + 1 }, (_, i) => first + i);
+  };
+  // rows：[名字, 每个月的数, 要不要变淡]；text 是柱子上的字，say 是读屏念的
+  function barsHtml(months, rows, text, say) {
+    const max = Math.max(1, ...rows.flatMap(([, v]) => v));
+    return `<div class="portal-stats__bars" style="--n:${months.length}">${rows.map(([name, v, off]) => `<div class="portal-stats__row${off ? " is-off" : ""}"><span>${name}</span>${v.map((n, i) => `<span class="portal-stats__bar" role="img" aria-label="${name} ${months[i] + 1} 月 ${say(n)}">${n ? `<b>${text(n)}</b>` : ""}<i style="height:${n ? Math.max(3, (n / max) * 46) : 0}px"></i></span>`).join("")}</div>`).join("")}
       <div class="portal-stats__row portal-stats__axis" aria-hidden="true"><span></span>${months.map((m) => `<span>${m + 1} 月</span>`).join("")}</div></div>`;
+  }
+
+  // 每个站改了几次
+  function renderMonths() {
+    const months = shownMonths();
+    const rows = SITES.map(([id, name]) => [name, months.map((m) => sum(Object.entries(data[id] || {}).filter(([d]) => d.startsWith(`${year}-${pad(m + 1)}`)).map(([, n]) => n))), site && site !== id]);
+    monthsEl.innerHTML = `<div class="portal-stats__head"><h2>最近在忙哪个站</h2><p>每个月各改了多少次</p></div>
+      ${barsHtml(months, rows, (n) => n, (n) => `${n} 次`)}`;
+  }
+
+  // AI 用量：单位是百万 token。跟着上面的年份走，不受网站筛选影响
+  function renderAi() {
+    aiEl.hidden = !ai;
+    if (!ai) return;
+    const months = shownMonths();
+    const million = (n) => { const m = n / 1e6; return m < 0.05 ? "&lt;0.1" : m < 9.95 ? m.toFixed(1) : num(Math.round(m)); };
+    const rows = [["claude", "Claude"], ["codex", "Codex"]].map(([id, name]) => [name, months.map((m) => ai.months[`${year}-${pad(m + 1)}`]?.[id] || 0)]);
+    const day = (s) => `${Number(s.slice(5, 7))} 月 ${Number(s.slice(8))} 日`;
+    const billion = (n) => (n / 1e8).toFixed(1); // 单位是亿
+    aiEl.innerHTML = `<div class="portal-stats__head"><h2>AI 用量</h2><p>每个月用了多少，单位是百万 token</p></div>
+      ${barsHtml(months, rows, million, (n) => `${n ? million(n) : 0} 百万 token`)}
+      <p class="portal-stats__note">到 ${day(ai.until)}一共 ${billion(ai.total)} 亿 token，大部分是重复读的上下文。其中 ${billion(ai.priced)} 亿有明细，按 API 价格约 $${num(ai.cost)}，其余算不了。</p>`;
   }
 
   function renderAll(keep) {
     if (!keep || !picked) picked = lastActive();
-    renderSites(); renderVersions(); renderTiles(); renderCalendar(); renderMonths();
+    renderSites(); renderVersions(); renderTiles(); renderCalendar(); renderMonths(); renderAi();
   }
 
   /* ---------- 悬停提示 ---------- */
@@ -198,7 +222,7 @@
   calEl.addEventListener("click", (event) => {
     const day = event.target.closest("[data-day]"), y = event.target.closest("[data-year]");
     if (day) { touched = true; pick(day.dataset.day); }
-    if (y) { year = Number(y.dataset.year); touched = false; picked = lastActive(); renderCalendar(); renderMonths(); calEl.querySelector(`[data-year="${year}"]`).focus(); }
+    if (y) { year = Number(y.dataset.year); touched = false; picked = lastActive(); renderCalendar(); renderMonths(); renderAi(); calEl.querySelector(`[data-year="${year}"]`).focus(); }
   });
   calEl.addEventListener("keydown", (event) => {
     if (!event.target.matches("[data-day]")) return;
@@ -219,6 +243,7 @@
     const counts = SITES.map(([id]) => window._siteFile(id, "activity.json").then((d) => { data[id] = d; }, () => { data[id] = null; }).then(all));
     const index = fetch("data/updates-index.json", { cache: "no-cache" }).then((r) => r.json()).then((l) => { logs = l; }, () => {}).then(all);
     SITES.forEach(([id]) => window._siteFile(id, "version.json").then((v) => { versions[id] = v; }).then(late(renderVersions)).catch(() => {}));
+    window._siteFile("home", "ai-usage.json").then((d) => { ai = d; }).then(late(renderAi)).catch(() => {});
     window._siteFile("blog", "meta.json").then((m) => { blog = m.counts; }).then(late(renderTiles)).catch(() => {});
     // 一次画齐最好；子站慢的话最多等 1.5 秒，先画读到的
     await Promise.race([Promise.all([...counts, index]), new Promise((done) => setTimeout(done, 1500))]);

@@ -166,6 +166,7 @@ npm run aggregate:updates
 - 统计页(`?page=stats`)也是主页上的一层:外壳在 `index.html`,内容由 `js/stats.js` 生成,样式在 `css/scss/pages/_portal-stats.scss`。
 - 每天的次数读各站的 `activity.json`(主站是 `data/activity.json`),由 `.githooks/pre-commit` 调用 `scripts/activity.mjs` 在每次提交时写好;要手动重算就运行 `node scripts/activity.mjs data/activity.json`。
 - 文章数和字数读博客的 `meta.json`。
+- AI 用量读 `data/ai-usage.json`:只有每个月的 token 总数和按 API 价格折算的总价,由同一个钩子调用 `scripts/ai-usage.mjs`,从本机的 Token Garden 只读取出;要手动更新就运行 `node scripts/ai-usage.mjs`。文件缺失时这一块不显示。
 - 1.0 时期的统计数据流水线(`7-aggregate-stats.mjs`、`npm run aggregate:stats`、`data/stats.json`、`data/site-meta.json`、`data/notes-index.json` 与 `content/` 下的笔记副本、每月快照的 GitHub Action)也已删除;笔记以 Blog 子站为准。
 
 ### 本地预览

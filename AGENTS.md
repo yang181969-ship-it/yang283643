@@ -38,8 +38,9 @@ script of `index.html` (`live: false` = shown dimmed as "coming soon", legacy re
   details or screenshots.
 - **Stats** shows a site filter, the launch date and current versions on the left; numbers, a year calendar and commits per
   month on the right (`js/stats.js`, `pages/_portal-stats.scss`). Commits per day come from each site's public `activity.json`
-  (Home: `data/activity.json`), article and word counts from Blog's `/meta.json`. Every source may be missing: the rest still
-  renders. Only dates and counts are public, never commit messages; nothing from Ledger's financial data.
+  (Home: `data/activity.json`), article and word counts from Blog's `/meta.json`, AI usage from `data/ai-usage.json`. Every
+  source may be missing: the rest still renders. Only dates, counts and monthly AI token totals are public, never commit
+  messages, conversation titles or prompts; nothing from Ledger's financial data.
 
 The music panel is a native dialog built by `js/music-player.js` and opened by `[data-music-open]`. `js/portal.js` loads the
 script on the first click, or at once when music was playing on the previous page. Tracks and credits: `data/playlist.json`;
@@ -137,5 +138,7 @@ in this repository). A new file or folder in the root is not deployed until it i
   `Access-Control-Allow-Origin` 的 `/version.json`，读不到时显示日志里写到的最新版本。
 - 同一个钩子还会更新 `data/activity.json`（每天提交几次，只有日期和次数，见 `scripts/activity.mjs`），供统计页读取；不要手改。
   新子站上线时也要提供带跨域头的 `/activity.json`，并加进 `js/stats.js` 的 `SITES`。
+- 同一个钩子还会更新 `data/ai-usage.json`（AI 用量每个月的总数，从本机的 Token Garden 只读取出，见 `scripts/ai-usage.mjs`）；不要手改。
+  没有 Token Garden 的电脑上会跳过，保留原来的文件。只能放总数，不能放对话标题、提问、项目名。
 - `package.json` 里的 `version` 不是网站版本，不用管。
 - `scripts/version.mjs`、`scripts/activity.mjs` 在 Home、Blog、X-UI 三个仓库里各是同一份，改的时候三处一起改。

@@ -16,4 +16,7 @@ process.exit(3);
 
 # 每天改了几次（主站统计页读取，见 scripts/activity.mjs）
 node scripts/activity.mjs --hook data/activity.json || echo "提示：更新次数这次没记上，下次提交会自动补上" >&2
+
+# AI 用量每个月的总数（主站统计页读取，见 scripts/ai-usage.mjs；这台电脑上没有 Token Garden 就跳过）
+node --disable-warning=ExperimentalWarning scripts/ai-usage.mjs --hook || echo "提示：AI 用量这次没更新，下次提交会自动补上" >&2
 exit 0

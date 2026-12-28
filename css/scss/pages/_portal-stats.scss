@@ -1,7 +1,7 @@
 // ============================================================
 // 统计页 .portal-stats（index.html 中 [data-portal-panel="stats"]，内容由 js/stats.js 生成）
 // 外壳（名字、标签、关闭按钮、玻璃块）沿用 _portal-about.scss，这里只写统计页自己的部分：
-// 左边的筛选和版本号、几个数字、日历、每个月的柱子。
+// 左边的筛选和版本号、几个数字、日历、每个月的柱子（各站次数和 AI 用量共用）。
 // ============================================================
 
 .portal-stats {
@@ -273,6 +273,14 @@
   color: var(--about-soft);
   font-size: 12px;
   text-align: center;
+}
+
+// AI 用量下面的说明
+.portal-stats .portal-stats__note {
+  margin-top: 12px;
+  color: var(--about-soft);
+  font-size: 13px;
+  line-height: 1.7;
 }
 
 // 鼠标停在某一天上的提示
