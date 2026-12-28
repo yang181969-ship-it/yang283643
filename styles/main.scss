@@ -1,5 +1,5 @@
 // ============================================================
-// 面板样式 → css/style.css（异步加载）。critical.scss 是首屏要用的那部分，内联在 index.html 里。
+// 面板样式 → public/css/style.css（异步加载）。critical.scss 是首屏要用的那部分，内联在 index.html 里。
 //   改变量 → base/_theme-vars.scss        改玻璃块 → abstracts/_mixins.scss
 //   改某页面 → pages/_portal*.scss        改音乐面板 → components/_music-player.scss（布局）、_music-skin.scss（外观）
 // ============================================================

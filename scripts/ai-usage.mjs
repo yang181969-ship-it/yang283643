@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ============================================================
-// AI 用量：从本机的 Token Garden 读出每个月的总数，写成 data/ai-usage.json，供统计页读取。
+// AI 用量：从本机的 Token Garden 读出每个月的总数，写成 public/data/ai-usage.json，供统计页读取。
 //   只有每个月、每个工具的 token 总数和一个折算价钱，不含对话标题、提问、项目名和模型。
 //   Token Garden 的数据只在这台电脑上；别的电脑上没有，就什么也不做，保留原来的文件。
 //
@@ -17,7 +17,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-const FILE = "data/ai-usage.json";
+const FILE = "public/data/ai-usage.json";
 const hook = process.argv[2] === "--hook";
 const git = (...args) => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 process.chdir(git("rev-parse", "--show-toplevel"));

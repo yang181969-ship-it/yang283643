@@ -1,10 +1,11 @@
-"""Local static preview with byte ranges, matching static-host audio seeking.
-Run from the repository root: python scripts/phase1-preview.py
+"""Local static preview of public/ with byte ranges, matching static-host audio seeking.
+python scripts/preview.py
 """
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from io import BytesIO
 import argparse
+import os
 import re
 import subprocess
 
@@ -12,6 +13,8 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--port', type=int, default=8765)
 parser.add_argument('--baseline', action='store_true', help='Serve tracked HTML/CSS/JS from HEAD for before screenshots')
 args = parser.parse_args()
+SITE = 'public'
+os.chdir(Path(__file__).resolve().parent.parent / SITE)
 
 class Handler(SimpleHTTPRequestHandler):
     def send_head(self):
@@ -20,7 +23,7 @@ class Handler(SimpleHTTPRequestHandler):
         if args.baseline and (file.suffix in ['.html', '.css', '.js'] or file.is_dir()):
             if file.is_dir(): file = file / 'index.html'
             relative = file.resolve().relative_to(Path.cwd().resolve()).as_posix()
-            result = subprocess.run(['git', 'show', 'HEAD:'+relative], capture_output=True)
+            result = subprocess.run(['git', 'show', f'HEAD:{SITE}/{relative}'], capture_output=True)
             if result.returncode == 0:
                 self.send_response(200)
                 self.send_header('Content-Type', self.guess_type(str(file)))

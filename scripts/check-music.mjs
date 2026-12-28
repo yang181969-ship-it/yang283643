@@ -2,13 +2,13 @@
 // Music copyright gate, run as the first step of npm run build:all (npm run music:check).
 //
 // 1. Publishable media: every file that would be published is scanned for audio and lyric files,
-//    whatever its folder. Cloudflare Pages builds from a Git clone of the repository, so the
-//    publishable set is Git's view of the project: tracked files plus untracked files that are not
+//    whatever its folder. Cloudflare Pages publishes public/ from a Git clone of the repository. The
+//    whole repository is checked, not only public/: the set is Git's view of the project: tracked files plus untracked files that are not
 //    ignored (what the next `git add -A` would commit). Ignored local files such as .local/ never
 //    reach the clone. When Git is unavailable the whole directory is scanned instead (fail closed).
-//    `--dir <path>` scans a real output directory, for a future separate build output or direct upload.
+//    `--dir <path>` scans one directory as it is on disk instead, e.g. `--dir public`.
 //    Detection: extension (case-insensitive) and the file signature, so a renamed audio file is caught.
-// 2. Playlist: every track in data/playlist.json needs complete license metadata AND its audio must be
+// 2. Playlist: every track in public/data/playlist.json needs complete license metadata AND its audio must be
 //    in the manual approval list below.
 //
 // Any publishable audio or lyric file that is not in APPROVED_MEDIA fails the build. Filling in license
@@ -31,6 +31,10 @@ export const AUDIO_EXTS = new Set([
 export const LYRIC_EXTS = new Set(['lrc', 'krc', 'qrc']);
 const PLAYABLE_EXTS = new Set(['.mp3', '.m4a', '.aac', '.ogg', '.wav', '.flac']);
 const SKIP_DIRS = new Set(['.git', 'node_modules']);
+
+// The published folder. Paths in APPROVED_MEDIA and in playlist.json are relative to it, like the URLs.
+const SITE = 'public';
+const sitePath = (rel) => (rel.startsWith(`${SITE}/`) ? rel.slice(SITE.length + 1) : rel);
 
 // Manual approval list. Add an entry only after a human has reviewed the license and archived the
 // evidence. The entry is bound to the file content: replacing the file invalidates it.
@@ -176,7 +180,7 @@ export function detectMedia(root, rel) {
 // Approval
 // ------------------------------------------------------------------
 export function approvalProblem(root, rel, approvals) {
-  const entry = approvals.find((item) => item?.path === rel);
+  const entry = approvals.find((item) => item?.path === sitePath(rel));
   if (!entry) return '未在人工批准清单 APPROVED_MEDIA 中';
   if (!isFilled(entry.reviewedBy) || !isFilled(entry.reviewedAt) || !isFilled(entry.evidence)) {
     return '批准记录缺少 reviewedBy / reviewedAt / evidence';
@@ -210,10 +214,10 @@ export function validateTrack(track, { root = DEFAULT_ROOT, approvals = APPROVED
     errors.push('src 必须是 assets/music/ 下的本地文件(不接入外部音频服务)');
   } else if (!PLAYABLE_EXTS.has(path.extname(track.src).toLowerCase())) {
     errors.push(`src 扩展名不受支持: ${path.extname(track.src)}`);
-  } else if (!fs.existsSync(path.join(root, track.src))) {
+  } else if (!fs.existsSync(path.join(root, SITE, track.src))) {
     errors.push(`音频文件不存在: ${track.src}`);
   } else {
-    const problem = approvalProblem(root, track.src, approvals);
+    const problem = approvalProblem(root, `${SITE}/${track.src}`, approvals);
     if (problem) errors.push(`音频 ${track.src} ${problem}`);
   }
 
@@ -274,13 +278,13 @@ export function runCheck({ root = DEFAULT_ROOT, dir = null, approvals = APPROVED
   }
 
   let tracks = [];
-  const playlistPath = path.join(root, 'data', 'playlist.json');
+  const playlistPath = path.join(root, SITE, 'data', 'playlist.json');
   try {
     const result = validatePlaylist(JSON.parse(fs.readFileSync(playlistPath, 'utf8')), { root, approvals });
     tracks = result.tracks;
     problems.push(...result.problems.map((p) => ({ label: `playlist ${p.label}`, errors: p.errors })));
   } catch (err) {
-    problems.push({ label: 'data/playlist.json', errors: [`无法读取: ${err.message}`] });
+    problems.push({ label: `${SITE}/data/playlist.json`, errors: [`无法读取: ${err.message}`] });
   }
 
   const ignoredMedia = dir ? [] : listIgnoredMedia(root);

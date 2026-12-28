@@ -2,20 +2,20 @@
 # 每次提交前自动更新 version.json（见 scripts/version.mjs）。出错也不挡提交，下次提交会按历史重新算对。
 node scripts/version.mjs --hook || echo "提示：版本号这次没更新，下次提交会自动补上" >&2
 
-# Cloudflare Pages 不部署根目录的 version.json：复制一份到 data/version.json 供更新页读取（js/update.js）
+# Cloudflare Pages 只部署 public/，根目录的 version.json 不在里面：复制一份到 public/data/version.json 供更新页读取（js/update.js）
 node -e '
 const fs = require("fs");
 const v = JSON.parse(fs.readFileSync("version.json", "utf8"));
 const text = JSON.stringify({ version: v.version, date: v.date }) + "\n";
-const file = "data/version.json";
+const file = "public/data/version.json";
 if (fs.existsSync(file) && fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n") === text) process.exit(0);
 fs.writeFileSync(file, text);
 process.exit(3);
 '
-[ $? -eq 3 ] && git add data/version.json
+[ $? -eq 3 ] && git add public/data/version.json
 
 # 每天改了几次（主站统计页读取，见 scripts/activity.mjs）
-node scripts/activity.mjs --hook data/activity.json || echo "提示：更新次数这次没记上，下次提交会自动补上" >&2
+node scripts/activity.mjs --hook public/data/activity.json || echo "提示：更新次数这次没记上，下次提交会自动补上" >&2
 
 # AI 用量每个月的总数（主站统计页读取，见 scripts/ai-usage.mjs；这台电脑上没有 Token Garden 就跳过）
 node --disable-warning=ExperimentalWarning scripts/ai-usage.mjs --hook || echo "提示：AI 用量这次没更新，下次提交会自动补上" >&2

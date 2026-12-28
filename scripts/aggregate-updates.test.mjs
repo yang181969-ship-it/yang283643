@@ -1,4 +1,4 @@
-// 更新日志的日期检查（npm run updates:test）：在临时目录里真的运行脚本，不碰 content/ 和 data/
+// 更新日志的日期检查（npm run updates:test）：在临时目录里真的运行脚本，不碰 public/ 里的日志和索引
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -7,17 +7,17 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), "6-aggregate-updates.mjs");
+const SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), "aggregate-updates.mjs");
 
 // files：文件名 → 内容。返回 { code, err, index }
 function run(files) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "home-updates-"));
   try {
-    fs.mkdirSync(path.join(dir, "content/updates"), { recursive: true });
-    fs.mkdirSync(path.join(dir, "data"));
-    for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(dir, "content/updates", name), text);
+    fs.mkdirSync(path.join(dir, "public/content/updates"), { recursive: true });
+    fs.mkdirSync(path.join(dir, "public/data"));
+    for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(dir, "public/content/updates", name), text);
     const r = spawnSync(process.execPath, [SCRIPT], { cwd: dir, encoding: "utf8" });
-    const out = path.join(dir, "data/updates-index.json");
+    const out = path.join(dir, "public/data/updates-index.json");
     return { code: r.status, err: r.stderr, index: fs.existsSync(out) ? JSON.parse(fs.readFileSync(out, "utf8")) : null };
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }

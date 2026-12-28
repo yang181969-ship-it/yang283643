@@ -14,7 +14,7 @@
  *   w h 尺寸；crop 竖屏版在整张图里的左右边界；focus 裁切时保留的位置；shade 整体压暗，让白字清楚
  *   flow 云、极光的范围（多边形）；drift 流动方向；luma 比这更暗的地方不动（树、山的剪影）；hold 不动的圆（太阳、月亮）
  *   water 水面范围，wave 波纹大小；stars / flies 星星、萤火虫的范围 [x0,y0,x1,y1]；snow 雪花数；mist 薄雾高度；meteor 偶尔有流星
- * 加图：协作记录/试样/背景试样/build.py 负责压缩和裁切，并算出 crop、blur。
+ * 加图：Collab/prototypes/backgrounds/build.py 负责压缩和裁切，并算出 crop、blur。
  * ============================================================= */
 (() => {
   "use strict";

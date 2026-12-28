@@ -2,15 +2,16 @@ import fs from 'fs';
 import path from 'path';
 
 // ========================================================
-// 扫 content/updates/*.md → 标题、日期、所属网站、版本、摘要
-// → 输出 data/updates-index.json，供更新页（js/update.js）读取
+// 扫 public/content/updates/*.md → 标题、日期、所属网站、版本、摘要
+// → 输出 public/data/updates-index.json，供更新页（js/update.js）读取
 //
 // 1.0 时期的日志没有 @site，一律归为 v1；
 // 2.0 起的日志要写 @site 和 @summary，各站的日志还要写 @version。
 // ========================================================
 
-const UPDATES_DIR = './content/updates';
-const OUTPUT_PATH = './data/updates-index.json';
+const SITE = './public';   // 索引里的路径从这里算起，和网址一致
+const UPDATES_DIR = `${SITE}/content/updates`;
+const OUTPUT_PATH = `${SITE}/data/updates-index.json`;
 
 // 分类，顺序就是同一天里的先后：1.0 → 2.0、主站、Blog、Ledger、1.0
 const SITES = ['series', 'home', 'blog', 'ledger', 'v1'];
@@ -53,7 +54,7 @@ function parseUpdate(filePath) {
   if (!/^[\w.-]{1,120}$/.test(name)) fail('文件名只能用字母、数字、点、横线，它会出现在网址里');
 
   return {
-    file: path.relative('.', filePath).replace(/\\/g, '/'),
+    file: path.relative(SITE, filePath).replace(/\\/g, '/'),
     title,
     date,
     site,

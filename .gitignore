@@ -47,8 +47,8 @@ desktop.ini
 .sass-cache/
 *.css.map
 
-# 注意：css/style.css 要提交到仓库
-# 因为 Cloudflare Pages 直接发布仓库里的文件,不在部署时编译
+# 注意：public/css/ 里编译好的 CSS 要提交到仓库
+# 因为 Cloudflare Pages 直接发布仓库里的 public/,不在部署时编译
 # 每次部署前记得先执行 npm run build 或 npm run build:all
 
 
@@ -68,13 +68,13 @@ coverage/
 # ==========================================
 
 # 图片优化前的原图备份，不上传
-assets/_originals/
+public/assets/_originals/
 
 # 临时导出、压缩、切图文件
-assets/_temp/
-assets/temp/
-assets/export/
-assets/backup/
+public/assets/_temp/
+public/assets/temp/
+public/assets/export/
+public/assets/backup/
 
 
 # ==========================================

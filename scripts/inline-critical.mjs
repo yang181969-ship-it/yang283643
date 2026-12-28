@@ -5,10 +5,10 @@ import fs from 'fs';
 // 并把原 style.css 的 <link> 改成异步加载
 // ========================================================
 
-const CRITICAL_CSS_PATH = './css/critical.css';
+const CRITICAL_CSS_PATH = './public/css/critical.css';
 const HTML_FILES = [
-  './index.html',
-  './404.html',
+  './public/index.html',
+  './public/404.html',
 ];
 
 // 每个 HTML 文件中,style.css 的引用可能是 ./css/style.css 或 ../css/style.css

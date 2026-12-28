@@ -1,4 +1,4 @@
-// Tests for scripts/17-check-music.mjs. Run: npm run music:test
+// Tests for scripts/check-music.mjs. Run: npm run music:test
 // Each case builds a throwaway Git repository in the OS temp directory with the project's real
 // .gitignore, so the publishable set is computed exactly as on Cloudflare's Git clone.
 
@@ -10,7 +10,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { runCheck } from './17-check-music.mjs';
+import { runCheck } from './check-music.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GITIGNORE = fs.readFileSync(path.join(ROOT, '.gitignore'), 'utf8');
@@ -35,8 +35,8 @@ function makeRepo({ files = {}, force = [], playlist = EMPTY_PLAYLIST, git: useG
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'music-check-'));
   temps.push(root);
   write(root, '.gitignore', GITIGNORE);
-  write(root, 'data/playlist.json', playlist);
-  write(root, 'index.html', '<!doctype html><title>t</title>');
+  write(root, 'public/data/playlist.json', playlist);
+  write(root, 'public/index.html', '<!doctype html><title>t</title>');
   for (const [rel, content] of Object.entries(files)) write(root, rel, content);
   if (useGit) {
     git(root, 'init', '-q');
@@ -150,12 +150,12 @@ const LICENSED_TRACK = {
 
 test('a license declaration in playlist.json alone does not approve audio', () => {
   const root = makeRepo({
-    files: { 'assets/music/song.mp3': ID3 },
-    force: ['assets/music/song.mp3'],
+    files: { 'public/assets/music/song.mp3': ID3 },
+    force: ['public/assets/music/song.mp3'],
     playlist: JSON.stringify({ tracks: [LICENSED_TRACK] }),
   });
   const labels = blocked(runCheck({ root, approvals: [] }));
-  assert.ok(labels.includes('assets/music/song.mp3'));
+  assert.ok(labels.includes('public/assets/music/song.mp3'));
   assert.ok(labels.some((l) => l.startsWith('playlist ')));
 });
 
@@ -169,8 +169,8 @@ test('a playlist track without license metadata is blocked', () => {
 
 test('a reviewed, hash-bound approval passes; any mismatch blocks', () => {
   const root = makeRepo({
-    files: { 'assets/music/song.mp3': ID3 },
-    force: ['assets/music/song.mp3'],
+    files: { 'public/assets/music/song.mp3': ID3 },
+    force: ['public/assets/music/song.mp3'],
     playlist: JSON.stringify({ tracks: [LICENSED_TRACK] }),
   });
   const approval = {
@@ -181,8 +181,8 @@ test('a reviewed, hash-bound approval passes; any mismatch blocks', () => {
     evidence: 'license-archive/song.pdf',
   };
   assert.deepEqual(runCheck({ root, approvals: [approval] }).problems, []);
-  assert.ok(blocked(runCheck({ root, approvals: [{ ...approval, sha256: '0'.repeat(64) }] })).includes('assets/music/song.mp3'));
-  assert.ok(blocked(runCheck({ root, approvals: [{ ...approval, reviewedBy: '' }] })).includes('assets/music/song.mp3'));
+  assert.ok(blocked(runCheck({ root, approvals: [{ ...approval, sha256: '0'.repeat(64) }] })).includes('public/assets/music/song.mp3'));
+  assert.ok(blocked(runCheck({ root, approvals: [{ ...approval, reviewedBy: '' }] })).includes('public/assets/music/song.mp3'));
 });
 
 test('project .gitignore ignores audio and lyrics in any letter case', () => {
@@ -207,6 +207,6 @@ test('a playlist track the player cannot draw is blocked', () => {
 test('the real project passes, and every published audio file is in the playlist', () => {
   const result = runCheck({ root: ROOT });
   assert.deepEqual(result.problems, []);
-  const listed = new Set(result.tracks.map((t) => t.src));
+  const listed = new Set(result.tracks.map((t) => `public/${t.src}`));
   assert.deepEqual(result.media.filter((m) => !listed.has(m.path)), []);
 });
