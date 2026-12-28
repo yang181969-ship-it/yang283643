@@ -1,5 +1,13 @@
 [
   {
+    "file": "content/updates/2026-12-29-ai-usage.md",
+    "title": "每个月用了多少 AI",
+    "date": "2026-12-29",
+    "site": "home",
+    "version": "2.10",
+    "summary": "统计页最下面多了一块「AI 用量」，能看到 Claude 和 Codex 每个月各用了多少 token，还有一个按 API 价格折算的总价。"
+  },
+  {
     "file": "content/updates/2026-12-27-tickets.md",
     "title": "先买票，后上车",
     "date": "2026-12-27",
