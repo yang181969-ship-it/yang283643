@@ -183,9 +183,11 @@
     const rows = [["claude", "Claude"], ["codex", "Codex"]].map(([id, name]) => [name, months.map((m) => ai.months[`${year}-${pad(m + 1)}`]?.[id] || 0)]);
     const day = (s) => `${Number(s.slice(5, 7))} 月 ${Number(s.slice(8))} 日`;
     const billion = (n) => (n / 1e8).toFixed(1); // 单位是亿
+    // 都有明细时只写价钱；有些对话只剩总数时，写明算了多少
+    const cost = billion(ai.priced) === billion(ai.total) ? `按 API 价格约 $${num(ai.cost)}。` : `其中 ${billion(ai.priced)} 亿有明细，按 API 价格约 $${num(ai.cost)}，其余算不了。`;
     aiEl.innerHTML = `<div class="portal-stats__head"><h2>AI 用量</h2><p>每个月用了多少，单位是百万 token</p></div>
       ${barsHtml(months, rows, million, (n) => `${n ? million(n) : 0} 百万 token`)}
-      <p class="portal-stats__note">到 ${day(ai.until)}一共 ${billion(ai.total)} 亿 token，大部分是重复读的上下文。其中 ${billion(ai.priced)} 亿有明细，按 API 价格约 $${num(ai.cost)}，其余算不了。</p>`;
+      <p class="portal-stats__note">到 ${day(ai.until)}一共 ${billion(ai.total)} 亿 token，大部分是重复读的上下文。${cost}</p>`;
   }
 
   function renderAll(keep) {
